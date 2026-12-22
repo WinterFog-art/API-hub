@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>API Hub · 通用 API 连接平台</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1020;--panel:#121c31;--panel2:#0d1729;--line:#293956;--muted:#93a4c1;--text:#edf3ff;--accent:#83a2ff;--green:#4bd6a2;--red:#ff929b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% -10%,#1d315d 0,transparent 38%),var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{height:66px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:#0a1020eF;position:sticky;top:0;z-index:3}.brand{font-size:18px;font-weight:800;letter-spacing:.3px}.brand b{color:var(--accent)}.topright{font-size:12px;color:var(--muted)}
+main{max-width:1250px;margin:28px auto;padding:0 18px}.hero{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:20px}.hero h1{font-size:26px;margin:0 0 5px}.hero p{margin:0;color:var(--muted)}.tag{border:1px solid var(--line);border-radius:20px;padding:6px 10px;color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}.panel{background:linear-gradient(150deg,#16223a,#111a2c);border:1px solid var(--line);border-radius:14px;padding:17px;box-shadow:0 12px 38px #0002}.panel h2{font-size:15px;margin:0 0 14px}.field{margin-bottom:12px}.field label{display:block;color:#b8c6df;font-size:12px;margin-bottom:6px}input,select,textarea{width:100%;background:#091326;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 11px;font:inherit;outline:none}input:focus,select:focus,textarea:focus{border-color:#7896ed}input::placeholder,textarea::placeholder{color:#60718e}.row{display:flex;gap:8px}.row>*{min-width:0}.btn{border:0;border-radius:8px;padding:10px 13px;background:var(--accent);color:#091329;font-weight:750;cursor:pointer}.btn.secondary{background:#243553;color:#dce7ff;border:1px solid #34496d}.btn:disabled{opacity:.55;cursor:wait}.hint{font-size:11px;color:var(--muted);margin-top:6px}.warning{font-size:11px;color:#e8c68a;background:#332a1b;border:1px solid #5a482a;padding:9px;border-radius:8px;margin:12px 0}.tabs{display:flex;gap:7px;margin-bottom:14px}.tab{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:7px 12px;cursor:pointer}.tab.active{background:#26385d;color:#e4ecff;border-color:#647fca}.chatpanel{min-height:650px;display:flex;flex-direction:column}.chathead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:12px}.chathead h2{margin:0}.chatlog{flex:1;min-height:430px;max-height:calc(100vh - 330px);overflow:auto;padding:15px 3px;display:flex;flex-direction:column;gap:13px}.empty{margin:auto;text-align:center;color:var(--muted);max-width:360px}.empty .symbol{font-size:34px;color:var(--accent);margin-bottom:8px}.bubble{max-width:88%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.user{align-self:flex-end;background:#26385d;border-color:#3b5488}.bubble.assistant{align-self:flex-start;background:#0b1528}.bubble .who{font-size:10px;color:var(--muted);margin-bottom:5px}.composer{border-top:1px solid var(--line);padding-top:13px}.composer textarea{min-height:75px;max-height:180px;resize:vertical}.composefoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}.status{font-size:11px;color:var(--muted)}.status.good{color:var(--green)}.status.bad{color:var(--red)}.mini{font-size:11px;color:var(--muted)}.hidden{display:none}.modelrow{display:flex;gap:7px}.modelrow select{flex:1}.modelrow button{white-space:nowrap}.history-actions{display:flex;gap:6px}.code{font:11px ui-monospace,monospace;color:#a9bce0}
+@media(max-width:820px){header{padding:0 15px}.topright{display:none}main{margin:20px auto}.hero{align-items:start;flex-direction:column}.grid{grid-template-columns:1fr}.chatpanel{min-height:560px}.chatlog{min-height:340px;max-height:55vh}.bubble{max-width:96%}}
+</style>
+</head>
+<body>
+<header><div class="brand">◈ API <b>HUB</b></div><div class="topright">通用 API 连接 · 模型管理 · 对话测试</div></header>
+<main>
+ <div class="hero"><div><h1>通用 API 连接平台</h1><p>配置兼容接口，切换模型，并在聊天窗口中测试 API。</p></div><span class="tag">API Hub · v2.0</span></div>
+ <div class="grid">
+  <aside class="panel">
+   <h2>连接设置</h2>
+   <div class="field"><label for="base">API Base URL</label><input id="base" value="https://api.deepseek.com" placeholder="https://api.deepseek.com"><div class="hint">DeepSeek 官方接口地址：https://api.deepseek.com</div></div>
+   <div class="field"><label for="key">API Key</label><div class="row"><input id="key" type="password" placeholder="输入你的 API Key" autocomplete="off"><button id="toggleKey" class="btn secondary" type="button">显示</button></div><div class="hint">密钥仅保留在当前页面内存中，不会写入浏览器存储。</div></div>
+   <div class="field"><label for="model">当前模型</label><div class="modelrow"><select id="model"><option value="deepseek-flash">deepseek-flash</option><option value="deepseek-v4-pro">deepseek-v4-pro</option></select><button id="loadModels" class="btn secondary" type="button">获取模型</button></div></div>
+   <div class="field"><label for="customModels">模型列表（可自定义）</label><textarea id="customModels" rows="3" placeholder="每行一个模型 ID">deepseek-flash\ndeepseek-v4-pro</textarea><div class="hint">点击“应用列表”后更新上方模型选择框。</div><button id="applyModels" class="btn secondary" style="margin-top:7px;width:100%">应用模型列表</button></div>
+   <div class="field"><label for="temperature">Temperature：<span id="tempValue">0.7</span></label><input id="temperature" type="range" min="0" max="2" step="0.1" value="0.7"></div>
+   <div class="field"><label for="systemPrompt">系统提示词（可选）</label><textarea id="systemPrompt" rows="3" placeholder="例如：你是一个有帮助的中文助手。">你是一个有帮助的助手，请清晰、准确地回答问题。</textarea></div>
+   <div class="warning">DeepSeek 配置已预填。安全提醒：这是纯前端演示工具，浏览器直连会让 API Key 暴露在本机页面请求中；正式使用请通过自己的后端代理保存密钥。</div>
+   <div id="connectionStatus" class="status">尚未测试连接</div>
+  </aside>
+  <section class="panel chatpanel">
+   <div class="chathead"><h2>聊天对话</h2><div class="history-actions"><button id="test" class="btn secondary">测试连接</button><button id="clear" class="btn secondary">清空对话</button></div></div>
+   <div id="chatlog" class="chatlog"><div class="empty"><div class="symbol">✧</div><strong>开始测试你的 API</strong><p>先在左侧填写 Base URL 和 API Key，选择模型后发送一条消息。</p></div></div>
+   <div class="composer"><textarea id="prompt" placeholder="输入消息…（Enter 发送，Shift + Enter 换行）"></textarea><div class="composefoot"><span id="chatStatus" class="status">就绪</span><button id="send" class="btn">发送消息 ↗</button></div></div>
+  </section>
+ </div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let messages=[],busy=false;
+function baseUrl(){return $('base').value.trim().replace(/\/+$/,'')}
+function endpoint(path){return baseUrl()+path}
+function headers(){const key=$('key').value.trim();return {'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{})}}
+function setStatus(id,msg,kind=''){const el=$(id);el.textContent=msg;el.className='status '+kind}
+function addBubble(role,text){const log=$('chatlog');const empty=log.querySelector('.empty');if(empty)empty.remove();const b=document.createElement('div');b.className='bubble '+role;const who=document.createElement('div');who.className='who';who.textContent=role==='user'?'你':'AI 助手';const content=document.createElement('div');content.textContent=text;b.append(who,content);log.append(b);log.scrollTop=log.scrollHeight;return content}
+function setBusy(v){busy=v;$('send').disabled=v;$('test').disabled=v;$('loadModels').disabled=v;$('send').textContent=v?'请求中…':'发送消息 ↗'}
+$('toggleKey').onclick=()=>{const k=$('key');k.type=k.type==='password'?'text':'password';$('toggleKey').textContent=k.type==='password'?'显示':'隐藏'};
+$('temperature').oninput=()=>{$('tempValue').textContent=$('temperature').value};
+function applyModelList(items){const select=$('model'),old=select.value;select.innerHTML='';[...new Set(items.map(x=>x.trim()).filter(Boolean))].forEach(name=>{const o=document.createElement('option');o.value=name;o.textContent=name;select.append(o)});if(!select.options.length){const o=document.createElement('option');o.value='';o.textContent='请添加模型';select.append(o)}if([...select.options].some(o=>o.value===old))select.value=old}
+$('applyModels').onclick=()=>{applyModelList($('customModels').value.split(/\n|,/));setStatus('connectionStatus','模型列表已更新','good')};
+$('loadModels').onclick=async()=>{if(!$('base').value.trim()){setStatus('connectionStatus','请填写 API Base URL','bad');return}setBusy(true);setStatus('connectionStatus','正在获取模型…');try{const r=await fetch(endpoint('/models'),{headers:headers()});const data=await r.json();if(!r.ok)throw Error(data.error?.message||r.status+' '+r.statusText);const ids=(data.data||[]).map(x=>x.id).filter(Boolean);if(!ids.length)throw Error('接口没有返回模型列表');applyModelList(ids);$('customModels').value=ids.join('\n');setStatus('connectionStatus','已获取 '+ids.length+' 个模型','good')}catch(e){setStatus('connectionStatus','获取失败：'+e.message,'bad')}finally{setBusy(false)}};
+$('test').onclick=async()=>{if(!$('base').value.trim()){setStatus('connectionStatus','请填写 API Base URL','bad');return}setBusy(true);setStatus('connectionStatus','正在测试…');try{const r=await fetch(endpoint('/models'),{headers:headers()});if(!r.ok){let t=await r.text();throw Error('HTTP '+r.status+' '+t.slice(0,180))}setStatus('connectionStatus','连接成功：模型接口可访问','good')}catch(e){setStatus('connectionStatus','连接失败：'+e.message,'bad')}finally{setBusy(false)}};
+async function sendMessage(){const text=$('prompt').value.trim();if(!text||busy)return;if(!baseUrl()){setStatus('chatStatus','请先填写 API Base URL','bad');return}const model=$('model').value;if(!model){setStatus('chatStatus','请先选择模型','bad');return}
+ $('prompt').value='';messages.push({role:'user',content:text});addBubble('user',text);const assistantNode=addBubble('assistant','正在生成回复…');setBusy(true);setStatus('chatStatus','正在请求模型…');
+ const conversation=[{role:'system',content:$('systemPrompt').value.trim()||'You are a helpful assistant.'},...messages];
+ try{const r=await fetch(endpoint('/chat/completions'),{method:'POST',headers:headers(),body:JSON.stringify({model,messages:conversation,temperature:Number($('temperature').value),stream:false})});const raw=await r.text();let data;try{data=JSON.parse(raw)}catch{throw Error('服务器返回了非 JSON 内容：'+raw.slice(0,250))}if(!r.ok)throw Error(data.error?.message||'HTTP '+r.status);const answer=data.choices?.[0]?.message?.content;if(typeof answer!=='string')throw Error('响应中没有找到 choices[0].message.content');assistantNode.textContent=answer;messages.push({role:'assistant',content:answer});setStatus('chatStatus','回复完成 · '+model,'good')}
+ catch(e){assistantNode.textContent='请求失败：'+e.message+'\n\n请检查 API 地址、密钥、模型 ID、网络和 CORS 设置。';setStatus('chatStatus','请求失败','bad')}
+ finally{setBusy(false);$('chatlog').scrollTop=$('chatlog').scrollHeight}}
+$('send').onclick=sendMessage;
+$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}});
+$('clear').onclick=()=>{messages=[];$('chatlog').innerHTML='<div class="empty"><div class="symbol">✧</div><strong>对话已清空</strong><p>发送消息开始新的会话。</p></div>';setStatus('chatStatus','就绪')};
+</script>
+</body>
+</html>
