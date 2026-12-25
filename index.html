@@ -3,13 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#05070d">
+<meta name="theme-color" id="themeColorMeta" content="#05070d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="API Hub">
+<script>
+/* 首屏前应用主题，避免闪烁 */
+try{
+  var _t = JSON.parse(localStorage.getItem('apihub.theme.v3') || '{}');
+  var _mode = _t.mode || 'dark';
+  var _dark = _mode === 'dark' || (_mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = _dark ? 'dark' : 'light';
+  document.documentElement.dataset.accent = _t.accent || 'violet';
+}catch(e){ document.documentElement.dataset.theme = 'dark'; document.documentElement.dataset.accent = 'violet'; }
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235b7fff'/%3E%3Cstop offset='.6' stop-color='%238b6cff'/%3E%3Cstop offset='1' stop-color='%2338c6dd'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M32 13 47 32 32 51 17 32Z' fill='none' stroke='%23fff' stroke-width='4.5' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%23fff'/%3E%3C/svg%3E">
 <meta name="description" content="API Hub — 通用 OpenAI 兼容 API 连接平台，支持流式输出、图片输入与多服务商预设。">
 <title>API Hub · 通用 API 连接平台</title>
 <!-- Markdown 渲染 + HTML 消毒：避免把模型返回内容当作可信 HTML 执行 -->
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+<!-- 代码语法高亮（CDN 失败时自动降级为纯文本代码块，不影响使用） -->
+<link rel="stylesheet" id="hljsTheme" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
 <style>
 :root{
   color-scheme:dark;
@@ -29,52 +48,169 @@
   --radius:20px;
   --shadow:0 24px 60px rgba(0,0,0,.45),0 4px 16px rgba(0,0,0,.3);
   --ease:cubic-bezier(.22,.8,.28,1);
-}
-*{box-sizing:border-box}
-html{scrollbar-color:rgba(255,255,255,.18) transparent}
-body{
-  margin:0;color:var(--text);min-height:100vh;
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-  font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
-  background:
+  --accent-rgb:124,156,255;
+  --accent2-rgb:157,140,255;
+  --grad:linear-gradient(140deg,#5b7fff,#8b6cff 58%,#38c6dd);
+  --grad-btn:linear-gradient(135deg,#5b7fff,#7c5cff);
+  --grad-btn-hover:linear-gradient(135deg,#6d8dff,#8b6cff);
+  --user-bg:linear-gradient(145deg,rgba(91,127,255,.34),rgba(124,92,255,.26));
+  --body-bg:
     radial-gradient(900px 520px at 12% -10%,rgba(88,110,255,.16),transparent 60%),
     radial-gradient(820px 520px at 92% -6%,rgba(45,190,220,.09),transparent 60%),
     radial-gradient(1100px 700px at 50% 115%,rgba(120,90,255,.07),transparent 62%),
     var(--bg);
+  --header-bg:rgba(6,8,14,.62);
+  --panel-bg:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.02) 55%);
+  --surface:rgba(255,255,255,.038);
+  --surface-2:rgba(255,255,255,.06);
+  --btn-bg:rgba(255,255,255,.055);
+  --btn-hover:rgba(255,255,255,.095);
+  --btn-border-hover:rgba(255,255,255,.17);
+  --input-bg:rgba(0,0,0,.28);
+  --input-bg-focus:rgba(0,0,0,.36);
+  --input-border-hover:rgba(255,255,255,.16);
+  --option-bg:#0d1017;
+  --composer-bg:rgba(0,0,0,.3);
+  --code-bg:rgba(0,0,0,.42);
+  --code-text:#e6edf3;
+  --code-copy-bg:rgba(255,255,255,.1);
+  --code-lang:#8b98b8;
+  --code-inline-bg:rgba(255,255,255,.09);
+  --heading:#f4f7ff;
+  --link:#9db9ff;
+  --check-text:#c3cad9;
+  --quote-bg:rgba(var(--accent-rgb),.07);
+  --quote-text:#ccd6ea;
+  --warning-bg:rgba(245,198,107,.07);
+  --warning-border:rgba(245,198,107,.28);
+  --warning-text:#ecd3a0;
+  --danger-text:#ffb1b1;
+  --toast-bg:rgba(18,21,32,.9);
+  --toast-border:rgba(255,255,255,.14);
+  --scroll-thumb:rgba(255,255,255,.14);
+  --scroll-thumb-hover:rgba(255,255,255,.26);
+  --user-role:#c3d2ff;
+  --brand-ver-text:#b9c8ff;
+}
+html[data-accent="teal"]{
+  --accent:#2dd4bf;--accent-2:#38c6dd;--accent-rgb:45,212,191;--accent2-rgb:56,198,221;
+  --grad:linear-gradient(140deg,#0ea5a4,#2dd4bf 55%,#38bdf8);
+  --grad-btn:linear-gradient(135deg,#0d9488,#14b8a6);
+  --grad-btn-hover:linear-gradient(135deg,#14b8a6,#2dd4bf);
+  --user-bg:linear-gradient(145deg,rgba(20,184,166,.32),rgba(14,165,164,.24));
+  --body-bg:
+    radial-gradient(900px 520px at 12% -10%,rgba(20,184,166,.15),transparent 60%),
+    radial-gradient(820px 520px at 92% -6%,rgba(56,189,248,.09),transparent 60%),
+    radial-gradient(1100px 700px at 50% 115%,rgba(45,212,191,.07),transparent 62%),
+    var(--bg);
+}
+html[data-accent="gold"]{
+  --accent:#f5c66b;--accent-2:#fb923c;--accent-rgb:245,198,107;--accent2-rgb:251,146,60;
+  --grad:linear-gradient(140deg,#f59e0b,#f5c66b 55%,#fb7185);
+  --grad-btn:linear-gradient(135deg,#d97706,#f59e0b);
+  --grad-btn-hover:linear-gradient(135deg,#f59e0b,#fbbf24);
+  --user-bg:linear-gradient(145deg,rgba(245,158,11,.3),rgba(251,113,133,.22));
+  --body-bg:
+    radial-gradient(900px 520px at 12% -10%,rgba(245,158,11,.14),transparent 60%),
+    radial-gradient(820px 520px at 92% -6%,rgba(251,113,133,.08),transparent 60%),
+    radial-gradient(1100px 700px at 50% 115%,rgba(245,198,107,.07),transparent 62%),
+    var(--bg);
+}
+html[data-theme="light"]{
+  color-scheme:light;
+  --bg:#eef1f7;
+  --panel:rgba(255,255,255,.55);
+  --panel-strong:rgba(255,255,255,.75);
+  --line:rgba(30,41,70,.12);
+  --line-soft:rgba(30,41,70,.08);
+  --text:#1b2334;
+  --muted:#5d6a82;
+  --muted-2:#8492ab;
+  --danger:#dc2626;
+  --green:#059669;
+  --amber:#d97706;
+  --shadow:0 24px 50px rgba(60,80,140,.14),0 4px 14px rgba(60,80,140,.08);
+  --body-bg:
+    radial-gradient(900px 520px at 12% -10%,rgba(110,140,255,.2),transparent 60%),
+    radial-gradient(820px 520px at 92% -6%,rgba(80,200,225,.16),transparent 60%),
+    radial-gradient(1100px 700px at 50% 115%,rgba(160,130,255,.13),transparent 62%),
+    var(--bg);
+  --header-bg:rgba(248,250,255,.68);
+  --panel-bg:linear-gradient(165deg,rgba(255,255,255,.72),rgba(255,255,255,.45) 55%);
+  --surface:rgba(255,255,255,.6);
+  --surface-2:rgba(255,255,255,.8);
+  --btn-bg:rgba(255,255,255,.65);
+  --btn-hover:rgba(255,255,255,.92);
+  --btn-border-hover:rgba(30,41,70,.22);
+  --input-bg:rgba(255,255,255,.72);
+  --input-bg-focus:rgba(255,255,255,.95);
+  --input-border-hover:rgba(30,41,70,.2);
+  --option-bg:#ffffff;
+  --composer-bg:rgba(255,255,255,.72);
+  --code-bg:#edf0f6;
+  --code-text:#24292f;
+  --code-copy-bg:rgba(30,41,70,.08);
+  --code-lang:#6a7a96;
+  --code-inline-bg:rgba(30,41,70,.08);
+  --heading:#141c2c;
+  --link:#3b5bdb;
+  --check-text:#3c4a63;
+  --quote-bg:rgba(var(--accent-rgb),.1);
+  --quote-text:#3c4a63;
+  --warning-bg:rgba(245,198,107,.16);
+  --warning-border:rgba(217,164,65,.45);
+  --warning-text:#7c5a10;
+  --danger-text:#b91c1c;
+  --toast-bg:rgba(255,255,255,.92);
+  --toast-border:rgba(30,41,70,.14);
+  --scroll-thumb:rgba(30,41,70,.2);
+  --scroll-thumb-hover:rgba(30,41,70,.34);
+  --user-role:#31479e;
+  --brand-ver-text:#42548f;
+}
+html[data-theme="light"][data-accent="teal"]{--accent:#0d9488}
+html[data-theme="light"][data-accent="gold"]{--accent:#b45309}
+*{box-sizing:border-box}
+html{scrollbar-color:var(--scroll-thumb) transparent}
+body{
+  margin:0;color:var(--text);min-height:100vh;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  background:var(--body-bg);
   background-attachment:fixed;
 }
-::selection{background:rgba(124,156,255,.35)}
+::selection{background:rgba(var(--accent-rgb),.35)}
 ::-webkit-scrollbar{width:9px;height:9px}
 ::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
-::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.26);background-clip:padding-box}
+::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:var(--scroll-thumb-hover);background-clip:padding-box}
 
 /* ---------- 顶栏 ---------- */
 header{
   height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;
   position:sticky;top:0;z-index:20;
-  background:rgba(6,8,14,.62);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
+  background:var(--header-bg);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
   border-bottom:1px solid var(--line-soft);
 }
 .brand{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:700;letter-spacing:.14em}
 .brand .mark{
   width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;
-  background:linear-gradient(140deg,#5b7fff,#8b6cff 58%,#38c6dd);
+  background:var(--grad);
   box-shadow:0 6px 18px rgba(100,110,255,.42),inset 0 1px 0 rgba(255,255,255,.4);
 }
 .brand .mark svg{display:block}
-.brand em{font-style:normal;background:linear-gradient(92deg,#a9c2ff,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .brand .ver{
-  font-size:10.5px;font-weight:700;letter-spacing:.08em;color:#b9c8ff;
-  border:1px solid rgba(140,165,255,.35);background:rgba(110,140,255,.12);
+  font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--brand-ver-text);
+  border:1px solid rgba(var(--accent-rgb),.4);background:rgba(var(--accent-rgb),.12);
   border-radius:99px;padding:2px 8px;
 }
 header small{color:var(--muted);font-size:12.5px;letter-spacing:.06em}
 
 /* ---------- 布局 ---------- */
-main{max-width:1320px;margin:26px auto 34px;padding:0 22px;display:grid;grid-template-columns:350px minmax(0,1fr);gap:22px;align-items:start}
+main{max-width:1540px;margin:26px auto 34px;padding:0 22px;display:grid;grid-template-columns:248px 340px minmax(0,1fr);gap:20px;align-items:start}
 .panel,.chat-panel{
-  background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.02) 55%);
+  background:var(--panel-bg);
   border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
 }
@@ -83,7 +219,7 @@ main{max-width:1320px;margin:26px auto 34px;padding:0 22px;display:grid;grid-tem
 .panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
 .panel-head h2::before,.chat-head h2::before{
   content:"";display:inline-block;width:7px;height:7px;border-radius:2.5px;margin-right:9px;vertical-align:1px;
-  background:linear-gradient(140deg,#6d8dff,#a78bfa);
+  background:var(--grad);
 }
 
 /* ---------- 表单 ---------- */
@@ -91,63 +227,63 @@ main{max-width:1320px;margin:26px auto 34px;padding:0 22px;display:grid;grid-tem
 .field label{display:block;font-size:12.5px;font-weight:550;color:var(--muted);letter-spacing:.03em;margin-bottom:7px}
 input,textarea,select{
   width:100%;color:var(--text);font:inherit;font-size:14px;outline:none;
-  background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;padding:10.5px 13px;
+  background:var(--input-bg);border:1px solid var(--line);border-radius:12px;padding:10.5px 13px;
   transition:border-color .18s var(--ease),box-shadow .18s var(--ease),background .18s var(--ease);
 }
 input::placeholder,textarea::placeholder{color:var(--muted-2)}
-input:hover,textarea:hover,select:hover{border-color:rgba(255,255,255,.16)}
+input:hover,textarea:hover,select:hover{border-color:var(--input-border-hover)}
 input:focus,textarea:focus,select:focus{
-  border-color:rgba(124,156,255,.65);background:rgba(0,0,0,.36);
-  box-shadow:0 0 0 3.5px rgba(124,156,255,.16);
+  border-color:rgba(var(--accent-rgb),.65);background:var(--input-bg-focus);
+  box-shadow:0 0 0 3.5px rgba(var(--accent-rgb),.16);
 }
 select{
   appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:36px;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b94a7' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right 13px center;
 }
-select option{background:#0d1017;color:var(--text)}
+select option{background:var(--option-bg);color:var(--text)}
 textarea{resize:vertical;min-height:74px;line-height:1.6}
 input[type=range]{
   -webkit-appearance:none;appearance:none;height:26px;padding:0;border:none;background:transparent;box-shadow:none;cursor:pointer;
 }
-input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(90deg,rgba(124,156,255,.75),rgba(157,140,255,.75))}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.75),rgba(var(--accent2-rgb),.75))}
 input[type=range]::-webkit-slider-thumb{
   -webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;
-  background:#fff;border:none;box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 3px rgba(124,156,255,.25);
+  background:#fff;border:none;box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 3px rgba(var(--accent-rgb),.25);
   transition:box-shadow .15s var(--ease);
 }
-input[type=range]::-webkit-slider-thumb:hover{box-shadow:0 2px 10px rgba(0,0,0,.5),0 0 0 5px rgba(124,156,255,.3)}
-input[type=range]::-moz-range-track{height:4px;border-radius:99px;background:rgba(140,160,255,.6)}
+input[type=range]::-webkit-slider-thumb:hover{box-shadow:0 2px 10px rgba(0,0,0,.5),0 0 0 5px rgba(var(--accent-rgb),.3)}
+input[type=range]::-moz-range-track{height:4px;border-radius:99px;background:rgba(var(--accent-rgb),.6)}
 input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:none;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 
 /* ---------- 按钮 ---------- */
 button{
-  border:1px solid var(--line);background:rgba(255,255,255,.055);color:var(--text);
+  border:1px solid var(--line);background:var(--btn-bg);color:var(--text);
   padding:9.5px 15px;border-radius:12px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;
   transition:background .16s var(--ease),border-color .16s var(--ease),transform .1s var(--ease),box-shadow .16s var(--ease),opacity .16s;
 }
-button:hover{background:rgba(255,255,255,.095);border-color:rgba(255,255,255,.17)}
+button:hover{background:var(--btn-hover);border-color:var(--btn-border-hover)}
 button:active{transform:translateY(1px) scale(.99)}
 button:disabled{opacity:.38;cursor:not-allowed;transform:none}
-button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid rgba(124,156,255,.7);outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid rgba(var(--accent-rgb),.7);outline-offset:2px}
 .btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .btn-primary{
-  background:linear-gradient(135deg,#5b7fff,#7c5cff);border-color:rgba(160,175,255,.45);color:#fff;
+  background:var(--grad-btn);border-color:rgba(var(--accent-rgb),.5);color:#fff;
   box-shadow:0 8px 22px rgba(95,105,255,.35),inset 0 1px 0 rgba(255,255,255,.35);
 }
-.btn-primary:hover{background:linear-gradient(135deg,#6d8dff,#8b6cff);border-color:rgba(175,190,255,.6);box-shadow:0 10px 26px rgba(95,105,255,.45),inset 0 1px 0 rgba(255,255,255,.4)}
-.btn-quiet{background:rgba(255,255,255,.04)}
-.btn-danger{background:rgba(255,90,90,.1);border-color:rgba(255,120,120,.32);color:#ffb1b1}
+.btn-primary:hover{background:var(--grad-btn-hover);border-color:rgba(var(--accent-rgb),.65);box-shadow:0 10px 26px rgba(95,105,255,.45),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn-quiet{background:var(--surface)}
+.btn-danger{background:rgba(255,90,90,.1);border-color:rgba(255,120,120,.32);color:var(--danger-text)}
 .btn-danger:hover{background:rgba(255,90,90,.17);border-color:rgba(255,120,120,.45)}
 .btn-sm{padding:6px 11px;font-size:12px;border-radius:9px}
 .hint{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}
 .warning{
-  border:1px solid rgba(245,198,107,.28);background:rgba(245,198,107,.07);color:#ecd3a0;
+  border:1px solid var(--warning-border);background:var(--warning-bg);color:var(--warning-text);
   padding:11px 13px;border-radius:12px;font-size:12px;line-height:1.65;margin-top:18px;
 }
 .key-row{display:flex;gap:8px}.key-row input{flex:1;min-width:0}
-.check{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#c3cad9;margin:11px 0;cursor:pointer;line-height:1.5}
-.check input{width:15px;height:15px;margin-top:2.5px;accent-color:#6d8dff;flex:none;cursor:pointer}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--check-text);margin:11px 0;cursor:pointer;line-height:1.5}
+.check input{width:15px;height:15px;margin-top:2.5px;accent-color:var(--accent);flex:none;cursor:pointer}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 
 /* ---------- 聊天区 ---------- */
@@ -155,7 +291,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .chat-head{
   padding:17px 22px;border-bottom:1px solid var(--line-soft);
   display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
-  background:linear-gradient(180deg,rgba(255,255,255,.03),transparent);
+  background:linear-gradient(180deg,var(--surface),transparent);
 }
 .status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px;margin-top:4px}
 .dot{width:8px;height:8px;border-radius:50%;background:#5b6478;flex:none;transition:background .25s,box-shadow .25s}
@@ -173,13 +309,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   border-radius:18px;animation:msgIn .32s var(--ease);
 }
 .msg.user{
-  align-self:flex-end;color:#f2f5ff;border:1px solid rgba(150,170,255,.32);border-bottom-right-radius:6px;
-  background:linear-gradient(145deg,rgba(91,127,255,.34),rgba(124,92,255,.26));
+  align-self:flex-end;color:var(--text);border:1px solid rgba(var(--accent-rgb),.38);border-bottom-right-radius:6px;
+  background:var(--user-bg);
   box-shadow:0 10px 26px rgba(80,95,255,.16),inset 0 1px 0 rgba(255,255,255,.14);
 }
 .msg.assistant{
   align-self:flex-start;border:1px solid var(--line-soft);border-bottom-left-radius:6px;
-  background:rgba(255,255,255,.038);
+  background:var(--surface);
   box-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);
 }
 .msg.error{border-color:rgba(255,120,120,.35);background:rgba(255,80,80,.07)}
@@ -189,31 +325,31 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 }
 .msg .role::before{
   content:"";width:18px;height:18px;border-radius:6px;flex:none;
-  background:linear-gradient(140deg,#5b7fff,#8b6cff);
+  background:var(--grad);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.4);
 }
-.msg.user .role{color:#c3d2ff}
+.msg.user .role{color:var(--user-role)}
 .msg.user .role::before{background:linear-gradient(140deg,#38c6dd,#5b7fff)}
 .msg .meta{font-size:11px;color:var(--muted-2);margin-top:10px;border-top:1px solid var(--line-soft);padding-top:8px}
 .msg-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;opacity:.55;transition:opacity .18s var(--ease)}
 .msg:hover .msg-actions{opacity:1}
-.msg-actions button{padding:3.5px 10px;font-size:11.5px;border-radius:8px;background:rgba(255,255,255,.045)}
+.msg-actions button{padding:3.5px 10px;font-size:11.5px;border-radius:8px;background:var(--surface)}
 .msg-body p{margin:0 0 10px}.msg-body p:last-child{margin-bottom:0}
-.msg-body h1,.msg-body h2,.msg-body h3,.msg-body h4{line-height:1.38;margin:18px 0 9px;color:#f4f7ff;font-weight:650}
+.msg-body h1,.msg-body h2,.msg-body h3,.msg-body h4{line-height:1.38;margin:18px 0 9px;color:var(--heading);font-weight:650}
 .msg-body h1{font-size:1.32em}.msg-body h2{font-size:1.18em}.msg-body h3{font-size:1.06em}
 .msg-body ul,.msg-body ol{padding-left:1.5em;margin:8px 0}.msg-body li{margin:4px 0}
 .msg-body li::marker{color:var(--accent)}
-.msg-body blockquote{margin:12px 0;padding:9px 14px;border-left:3px solid rgba(124,156,255,.7);border-radius:0 10px 10px 0;background:rgba(124,156,255,.07);color:#ccd6ea}
-.msg-body code{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;background:rgba(255,255,255,.09);padding:2px 6px;border-radius:6px;font-size:.9em}
-.msg-body pre{background:rgba(0,0,0,.42);border:1px solid var(--line-soft);padding:14px 16px;border-radius:13px;overflow:auto;position:relative;line-height:1.6}
+.msg-body blockquote{margin:12px 0;padding:9px 14px;border-left:3px solid rgba(var(--accent-rgb),.7);border-radius:0 10px 10px 0;background:var(--quote-bg);color:var(--quote-text)}
+.msg-body code{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;background:var(--code-inline-bg);padding:2px 6px;border-radius:6px;font-size:.9em}
+.msg-body pre{background:var(--code-bg);color:var(--code-text);border:1px solid var(--line-soft);padding:14px 16px;border-radius:13px;overflow:auto;position:relative;line-height:1.6}
 .msg-body pre code{background:none;padding:0}
-.code-copy{position:absolute;top:8px;right:8px;padding:3px 10px;font-size:11px;border-radius:8px;opacity:0;transition:opacity .16s;background:rgba(255,255,255,.08)}
+.code-copy{position:absolute;top:8px;right:8px;padding:3px 10px;font-size:11px;border-radius:8px;opacity:0;transition:opacity .16s;background:var(--code-copy-bg);color:var(--code-text)}
 .msg-body pre:hover .code-copy{opacity:1}
-.msg-body a{color:#9db9ff;text-decoration:none;border-bottom:1px solid rgba(157,185,255,.4)}
-.msg-body a:hover{border-bottom-color:#9db9ff}
+.msg-body a{color:var(--link);text-decoration:none;border-bottom:1px solid rgba(var(--accent-rgb),.45)}
+.msg-body a:hover{border-bottom-color:var(--link)}
 .msg-body table{border-collapse:collapse;display:block;overflow:auto;margin:10px 0}
 .msg-body th,.msg-body td{border:1px solid var(--line);padding:7px 11px}
-.msg-body th{background:rgba(255,255,255,.06);font-weight:600}
+.msg-body th{background:var(--surface-2);font-weight:600}
 .msg-body img{max-width:100%;border-radius:10px}
 .msg-body hr{border:none;border-top:1px solid var(--line-soft);margin:16px 0}
 .msg-images{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -224,29 +360,29 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .empty{color:var(--muted);text-align:center;margin:auto;max-width:500px;line-height:1.75;padding:26px 10px;animation:msgIn .4s var(--ease)}
 .empty .big{
   width:58px;height:58px;margin:0 auto 18px;border-radius:17px;display:grid;place-items:center;
-  background:linear-gradient(140deg,#5b7fff,#8b6cff 58%,#38c6dd);
+  background:var(--grad);
   box-shadow:0 14px 34px rgba(100,110,255,.4),inset 0 1px 0 rgba(255,255,255,.42);
 }
 .empty h3{margin:0 0 8px;font-size:20px;font-weight:650;color:var(--text);letter-spacing:.01em}
 .empty p{margin:0;font-size:13.5px}
 .empty .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}
 .empty .chips span{
-  font-size:12px;color:#c3cad9;border:1px solid var(--line);background:rgba(255,255,255,.04);
+  font-size:12px;color:var(--check-text);border:1px solid var(--line);background:var(--surface);
   padding:5px 12px;border-radius:99px;
 }
 
 /* ---------- 输入区 ---------- */
 .composer{
   margin:14px 18px 18px;padding:13px 14px 11px;border-radius:18px;
-  background:rgba(0,0,0,.3);border:1px solid var(--line);
+  background:var(--composer-bg);border:1px solid var(--line);
   box-shadow:0 12px 30px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.05);
   transition:border-color .2s var(--ease),box-shadow .2s var(--ease);
 }
 .composer:focus-within{
-  border-color:rgba(124,156,255,.6);
-  box-shadow:0 0 0 3.5px rgba(124,156,255,.15),0 14px 34px rgba(0,0,0,.35),0 0 32px rgba(100,120,255,.12);
+  border-color:rgba(var(--accent-rgb),.6);
+  box-shadow:0 0 0 3.5px rgba(var(--accent-rgb),.15),0 14px 34px rgba(0,0,0,.35),0 0 32px rgba(100,120,255,.12);
 }
-.composer.dragover{border-color:rgba(124,156,255,.8);border-style:dashed;box-shadow:0 0 0 4px rgba(124,156,255,.18)}
+.composer.dragover{border-color:rgba(var(--accent-rgb),.8);border-style:dashed;box-shadow:0 0 0 4px rgba(var(--accent-rgb),.18)}
 .composer textarea{
   min-height:52px;max-height:180px;border:none;background:transparent;box-shadow:none;
   padding:5px 6px;font-size:15px;line-height:1.65;
@@ -260,22 +396,138 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .preview img{width:66px;height:66px;object-fit:cover;border-radius:11px;border:1px solid var(--line);display:block}
 .preview button{
   position:absolute;right:-7px;top:-7px;width:20px;height:20px;padding:0;line-height:1;
-  border-radius:50%;background:rgba(20,22,30,.92);border-color:rgba(255,255,255,.22);font-size:12px;
+  border-radius:50%;background:var(--toast-bg);border-color:var(--toast-border);color:var(--text);font-size:12px;
 }
 .small{font-size:11.5px;color:var(--muted-2)}
+
+/* ---------- 侧边栏 / 多对话 ---------- */
+.sidebar{
+  background:var(--panel-bg);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  padding:18px 14px 14px;position:sticky;top:88px;display:flex;flex-direction:column;
+  max-height:calc(100vh - 124px);
+}
+.sidebar-head{display:flex;justify-content:space-between;align-items:center;padding:0 6px 12px}
+.sidebar-head h2{font-size:15.5px;font-weight:650;margin:0}
+.sidebar-head h2::before{
+  content:"";display:inline-block;width:7px;height:7px;border-radius:2.5px;margin-right:9px;vertical-align:1px;background:var(--grad);
+}
+#convList{overflow-y:auto;display:flex;flex-direction:column;gap:5px;flex:1;min-height:60px;padding-right:2px}
+.conv-item{
+  display:flex;align-items:center;gap:6px;padding:10px 11px;border-radius:12px;cursor:pointer;
+  border:1px solid transparent;transition:background .16s var(--ease),border-color .16s var(--ease);
+}
+.conv-item:hover{background:var(--surface-2)}
+.conv-item.active{background:rgba(var(--accent-rgb),.13);border-color:rgba(var(--accent-rgb),.35)}
+.conv-item .conv-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:550}
+.conv-item .conv-time{font-size:10.5px;color:var(--muted-2);flex:none}
+.conv-item .conv-ops{display:none;gap:3px;flex:none}
+.conv-item:hover .conv-ops,.conv-item.active .conv-ops{display:flex}
+.conv-item .conv-ops button{padding:2px 7px;font-size:11px;border-radius:7px;background:var(--surface)}
+.conv-empty{color:var(--muted);font-size:12.5px;text-align:center;padding:18px 8px;line-height:1.7}
+.usage-box{border-top:1px solid var(--line-soft);margin-top:12px;padding:12px 6px 2px;font-size:12px;color:var(--muted);line-height:1.85}
+.usage-box b{color:var(--text);font-weight:650}
+.usage-box .usage-head{display:flex;justify-content:space-between;align-items:center}
+.usage-box .usage-head span{font-weight:650;color:var(--check-text);letter-spacing:.04em}
+#sidebarOverlay{display:none}
+#menuBtn{display:none;padding:7px 11px;font-size:16px;line-height:1}
+body.sidebar-hidden main{grid-template-columns:340px minmax(0,1fr)}
+body.sidebar-hidden .sidebar{display:none}
+
+/* ---------- 主题选择 ---------- */
+.accent-row{display:flex;gap:9px;margin-top:2px}
+.accent-swatch{
+  width:34px;height:34px;border-radius:50%;padding:0;flex:none;position:relative;
+  border:2px solid transparent;transition:transform .15s var(--ease),border-color .15s;
+}
+.accent-swatch:hover{transform:scale(1.1)}
+.accent-swatch.selected{border-color:var(--text)}
+.accent-swatch[data-accent-choice="violet"]{background:linear-gradient(140deg,#5b7fff,#8b6cff 58%,#38c6dd)}
+.accent-swatch[data-accent-choice="teal"]{background:linear-gradient(140deg,#0ea5a4,#2dd4bf 55%,#38bdf8)}
+.accent-swatch[data-accent-choice="gold"]{background:linear-gradient(140deg,#f59e0b,#f5c66b 55%,#fb7185)}
+
+/* ---------- 快捷提示词卡片 ---------- */
+.prompt-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px;text-align:left}
+.prompt-card{
+  padding:13px 15px;border-radius:14px;background:var(--surface);border:1px solid var(--line);
+  cursor:pointer;transition:background .16s var(--ease),border-color .16s,transform .16s var(--ease);
+  font:inherit;color:var(--text);
+}
+.prompt-card:hover{background:var(--surface-2);border-color:rgba(var(--accent-rgb),.45);transform:translateY(-1.5px)}
+.prompt-card .pc-title{font-size:13.5px;font-weight:650;display:block;margin-bottom:3px}
+.prompt-card .pc-desc{font-size:12px;color:var(--muted);display:block;line-height:1.55}
+
+/* ---------- 思考动画 / 打字光标 ---------- */
+.thinking{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13.5px;padding:3px 0}
+.thinking .dots{display:inline-flex;gap:4.5px}
+.thinking .dots i{
+  width:7px;height:7px;border-radius:50%;background:var(--accent);display:block;
+  animation:breathe 1.25s ease-in-out infinite;
+}
+.thinking .dots i:nth-child(2){animation-delay:.18s}
+.thinking .dots i:nth-child(3){animation-delay:.36s}
+@keyframes breathe{0%,100%{opacity:.25;transform:scale(.78)}50%{opacity:1;transform:scale(1.15)}}
+.typing{box-shadow:0 0 8px rgba(var(--accent-rgb),.8)}
+
+/* ---------- 代码块语言标签 ---------- */
+.code-lang{
+  position:absolute;top:8px;left:13px;font-size:10.5px;font-weight:700;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--code-lang);pointer-events:none;
+}
+.msg-body pre.has-lang{padding-top:32px}
+.msg-body pre code.hljs{background:transparent;padding:0}
+
+/* ---------- 多模型对比 ---------- */
+.msg.compare{max-width:100%;width:100%}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px}
+.compare-col{
+  border:1px solid var(--line-soft);border-radius:14px;padding:13px 15px;min-width:0;
+  background:var(--surface);
+}
+.compare-col .compare-model{
+  font-size:11px;font-weight:700;letter-spacing:.07em;color:var(--accent);
+  margin-bottom:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.compare-col .meta{border-top:1px solid var(--line-soft)}
+#compareModelField{display:none}
+#compareModelField.show{display:block}
+
+/* ---------- 语音 ---------- */
+#voiceBtn.recording{background:rgba(255,90,90,.16);border-color:rgba(255,120,120,.5);color:var(--danger-text);animation:pulse 1.1s infinite}
 
 /* ---------- Toast ---------- */
 #toast{
   position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);z-index:50;max-width:90vw;text-align:center;
-  background:rgba(18,21,32,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  border:1px solid rgba(255,255,255,.14);color:var(--text);
+  background:var(--toast-bg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--toast-border);color:var(--text);
   padding:11px 19px;border-radius:13px;box-shadow:0 16px 40px rgba(0,0,0,.5);
   opacity:0;pointer-events:none;transition:opacity .25s var(--ease),transform .25s var(--ease);font-size:13.5px;
 }
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toggleSettings{display:none}
 
+@media(max-width:1180px){
+  main{grid-template-columns:228px 310px minmax(0,1fr)}
+  body.sidebar-hidden main{grid-template-columns:310px minmax(0,1fr)}
+}
 @media(max-width:850px){
+  #menuBtn{display:inline-block}
+  main{grid-template-columns:1fr}
+  body.sidebar-hidden main{grid-template-columns:1fr}
+  .sidebar{
+    position:fixed;top:0;left:0;bottom:0;width:min(82vw,320px);z-index:60;border-radius:0 20px 20px 0;
+    max-height:none;transform:translateX(-105%);transition:transform .28s var(--ease);
+    background:var(--header-bg);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);
+  }
+  body.sidebar-open .sidebar{transform:none}
+  body.sidebar-hidden .sidebar{display:flex}
+  #sidebarOverlay{
+    display:block;position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.45);
+    opacity:0;pointer-events:none;transition:opacity .25s var(--ease);
+  }
+  body.sidebar-open #sidebarOverlay{opacity:1;pointer-events:auto}
+  .compare-grid{grid-template-columns:1fr}
+  .prompt-cards{grid-template-columns:1fr}
   header{padding:0 16px;height:58px}header small{display:none}
   .brand{font-size:15.5px}.brand .mark{width:30px;height:30px;border-radius:9px}
   main{grid-template-columns:1fr;margin:14px auto 20px;gap:14px;padding:0 13px}
@@ -296,10 +548,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 </head>
 <body>
 <header>
-  <div class="brand"><span class="mark" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M12 3.2 19.4 12 12 20.8 4.6 12Z" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12" r="2" fill="#fff"/></svg></span>API <em>HUB</em><span class="ver">v2</span></div>
+  <div style="display:flex;align-items:center;gap:12px">
+  <button id="menuBtn" type="button" aria-label="打开或关闭对话列表">☰</button>
+  <div class="brand"><span class="mark" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M12 3.2 19.4 12 12 20.8 4.6 12Z" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12" r="2" fill="#fff"/></svg></span>API <em>HUB</em><span class="ver">v3</span></div></div>
   <small>通用 API 连接平台 · 流式输出 · Vision</small>
 </header>
 <main>
+<aside class="sidebar" id="sidebar" aria-label="对话列表">
+  <div class="sidebar-head"><h2>对话</h2><button id="newChat" class="btn-primary btn-sm" type="button">＋ 新对话</button></div>
+  <div id="convList"></div>
+  <div class="usage-box" id="usageBox"></div>
+</aside>
 <aside class="panel" id="settingsPanel">
   <div class="panel-head"><h2>连接设置</h2><button id="toggleSettings" class="btn-quiet btn-sm" type="button">收起</button></div>
   <div class="panel-body">
@@ -307,6 +566,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
       <label for="provider">服务商预设</label>
       <select id="provider">
         <option value="deepseek">DeepSeek</option>
+        <option value="muse">Muse（Meta）</option>
         <option value="openai">OpenAI</option>
         <option value="openrouter">OpenRouter</option>
         <option value="moonshot">Moonshot（Kimi）</option>
@@ -348,6 +608,26 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
       </div>
     </div>
     <label class="check"><input type="checkbox" id="stream" checked><span>流式输出（打字机效果，可随时停止）</span></label>
+    <label class="check"><input type="checkbox" id="compareMode"><span>多模型对比（同一问题同时问两个模型）</span></label>
+    <div class="field" id="compareModelField">
+      <label for="modelB">对比模型（第二个）</label>
+      <input id="modelB" list="modelList" placeholder="例如 deepseek-v4-pro" spellcheck="false">
+      <div class="hint">与「当前模型」使用同一服务商与 Key，并排展示两份回复。</div>
+    </div>
+    <div class="field">
+      <label for="themeMode">外观主题</label>
+      <select id="themeMode">
+        <option value="dark">深色</option>
+        <option value="light">浅色</option>
+        <option value="system">跟随系统</option>
+      </select>
+      <div class="hint" style="margin-bottom:7px">配色</div>
+      <div class="accent-row" id="accentRow">
+        <button type="button" class="accent-swatch" data-accent-choice="violet" title="蓝紫" aria-label="蓝紫配色"></button>
+        <button type="button" class="accent-swatch" data-accent-choice="teal" title="青绿" aria-label="青绿配色"></button>
+        <button type="button" class="accent-swatch" data-accent-choice="gold" title="暖金" aria-label="暖金配色"></button>
+      </div>
+    </div>
     <div class="field">
       <label for="system">系统提示词</label>
       <textarea id="system" placeholder="例如：请用清晰、准确的中文回答。"></textarea>
@@ -379,6 +659,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
       <div class="btn-row">
         <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
         <button id="addImage" class="btn-quiet" type="button">＋ 添加图片</button>
+        <button id="voiceBtn" class="btn-quiet" type="button" hidden>🎙 语音</button>
         <span class="small">最多 4 张，每张不超过 5 MB</span>
         <span class="small" id="charCount"></span>
       </div>
@@ -390,15 +671,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   </div>
 </section>
 </main>
+<div id="sidebarOverlay"></div>
 <div id="toast" role="status"></div>
 
 <script>
 const $ = id => document.getElementById(id);
 const MAX_IMAGES = 4, MAX_SIZE = 5 * 1024 * 1024, REQUEST_TIMEOUT_MS = 180000;
 const LS_SETTINGS = 'apihub.settings.v2', LS_HISTORY = 'apihub.history.v2', LS_KEY = 'apihub.key.v2';
+const LS_CONVS = 'apihub.conversations.v3', LS_THEME = 'apihub.theme.v3', LS_USAGE = 'apihub.usage.v3';
 
 const PRESETS = {
   deepseek:    {base:'https://api.deepseek.com',        model:'deepseek-chat'},
+  muse:        {base:'https://api.meta.ai/v1',          model:'muse-spark-1.3'},
   openai:      {base:'https://api.openai.com/v1',       model:'gpt-4o-mini'},
   openrouter:  {base:'https://openrouter.ai/api/v1',    model:'openai/gpt-4o-mini'},
   moonshot:    {base:'https://api.moonshot.cn/v1',      model:'moonshot-v1-8k'},
@@ -406,8 +690,12 @@ const PRESETS = {
   custom:      {base:'',                                model:''}
 };
 
-/* messages: {role, text, images:[dataURL], usage, seconds, error} */
-const state = {messages:[], images:[], busy:false, aborter:null, stopped:false};
+/* messages: {role, text, images:[dataURL], usage, seconds, error, model,
+              compare:{a:{model,text,usage,seconds,error}, b:{...}} } */
+const state = {messages:[], images:[], busy:false, aborter:null, stopped:false,
+               conversations:[], activeId:null, usage:null};
+const themeState = {mode:'dark', accent:'violet'};
+try{ Object.assign(themeState, JSON.parse(localStorage.getItem(LS_THEME) || '{}')); }catch(e){}
 
 let toastTimer = null;
 function toast(msg){
@@ -418,6 +706,149 @@ function setStatus(text, kind=''){
   $('status').textContent = text;
   $('statusDot').className = 'dot' + (kind ? ' ' + kind : '');
 }
+/* ---------- 主题 ---------- */
+function applyTheme(){
+  const dark = themeState.mode === 'dark' ||
+    (themeState.mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.dataset.accent = themeState.accent;
+  $('themeColorMeta').content = dark ? '#05070d' : '#eef1f7';
+  const hl = $('hljsTheme');
+  if(hl) hl.href = 'https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/' +
+    (dark ? 'github-dark' : 'github') + '.min.css';
+  $('themeMode').value = themeState.mode;
+  document.querySelectorAll('.accent-swatch').forEach(b=>
+    b.classList.toggle('selected', b.dataset.accentChoice === themeState.accent));
+  try{ localStorage.setItem(LS_THEME, JSON.stringify(themeState)); }catch(e){}
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', ()=>{
+  if(themeState.mode === 'system') applyTheme();
+});
+
+/* ---------- 用量统计 ---------- */
+function emptyUsage(){ return {requests:0, prompt:0, completion:0, total:0}; }
+function loadUsage(){
+  try{ state.usage = JSON.parse(localStorage.getItem(LS_USAGE) || 'null'); }catch(e){}
+  if(!state.usage || !state.usage.total) state.usage = {total:emptyUsage(), days:{}};
+  renderUsage();
+}
+function recordUsage(usage){
+  if(!state.usage) loadUsage();
+  const day = new Date().toISOString().slice(0,10);
+  const buckets = [state.usage.total, state.usage.days[day] || (state.usage.days[day] = emptyUsage())];
+  for(const b of buckets){
+    b.requests += 1;
+    if(usage){
+      b.prompt += usage.prompt_tokens || 0;
+      b.completion += usage.completion_tokens || 0;
+      b.total += usage.total_tokens || ((usage.prompt_tokens||0) + (usage.completion_tokens||0));
+    }
+  }
+  try{ localStorage.setItem(LS_USAGE, JSON.stringify(state.usage)); }catch(e){}
+  renderUsage();
+}
+function fmtNum(n){ return n >= 10000 ? (n/1000).toFixed(1).replace(/\.0$/,'') + 'k' : String(n); }
+function renderUsage(){
+  const box = $('usageBox'); if(!box || !state.usage) return;
+  const today = state.usage.days[new Date().toISOString().slice(0,10)] || emptyUsage();
+  const t = state.usage.total;
+  box.innerHTML = '';
+  const head = document.createElement('div'); head.className = 'usage-head';
+  const label = document.createElement('span'); label.textContent = '用量统计';
+  const clear = document.createElement('button');
+  clear.type = 'button'; clear.className = 'btn-quiet btn-sm'; clear.textContent = '清零';
+  clear.onclick = ()=>{
+    if(!confirm('确定要清零用量统计吗？')) return;
+    state.usage = {total:emptyUsage(), days:{}};
+    try{ localStorage.setItem(LS_USAGE, JSON.stringify(state.usage)); }catch(e){}
+    renderUsage(); toast('用量统计已清零');
+  };
+  head.append(label, clear);
+  const lines = document.createElement('div');
+  lines.innerHTML = '今日：<b>' + today.requests + '</b> 次请求 · <b>' + fmtNum(today.total) + '</b> tokens<br>' +
+    '累计：<b>' + t.requests + '</b> 次请求 · <b>' + fmtNum(t.total) + '</b> tokens' +
+    '<br>输入 ' + fmtNum(t.prompt) + ' · 输出 ' + fmtNum(t.completion);
+  box.append(head, lines);
+}
+
+/* ---------- 对话列表 ---------- */
+function fmtConvTime(ts){
+  const d = new Date(ts), now = new Date();
+  if(d.toDateString() === now.toDateString())
+    return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  return (d.getMonth()+1) + '/' + d.getDate();
+}
+function renderConvList(){
+  const list = $('convList'); if(!list) return;
+  list.innerHTML = '';
+  const sorted = [...state.conversations].sort((a,b)=>b.updatedAt - a.updatedAt);
+  if(!sorted.length){
+    list.innerHTML = '<div class="conv-empty">还没有对话<br>点「新对话」开始</div>';
+    return;
+  }
+  for(const conv of sorted){
+    const item = document.createElement('div');
+    item.className = 'conv-item' + (conv.id === state.activeId ? ' active' : '');
+    item.title = conv.title;
+    const title = document.createElement('span'); title.className = 'conv-title';
+    title.textContent = conv.title || '新对话';
+    const time = document.createElement('span'); time.className = 'conv-time';
+    time.textContent = fmtConvTime(conv.updatedAt);
+    const ops = document.createElement('span'); ops.className = 'conv-ops';
+    const rename = document.createElement('button');
+    rename.type = 'button'; rename.textContent = '✎'; rename.title = '重命名';
+    rename.onclick = e=>{
+      e.stopPropagation();
+      const name = prompt('对话名称', conv.title);
+      if(name && name.trim()){
+        conv.title = name.trim().slice(0,60); conv.customTitle = true;
+        saveHistory();
+      }
+    };
+    const del = document.createElement('button');
+    del.type = 'button'; del.textContent = '🗑'; del.title = '删除对话';
+    del.onclick = e=>{
+      e.stopPropagation();
+      if(state.busy){ toast('正在生成回复，请先停止'); return; }
+      if(!confirm('删除对话「' + conv.title + '」？')) return;
+      state.conversations = state.conversations.filter(c=>c.id !== conv.id);
+      if(!state.conversations.length){
+        const c = {id:newConvId(), title:'新对话', customTitle:false, createdAt:Date.now(), updatedAt:Date.now(), messages:[]};
+        state.conversations = [c];
+      }
+      if(state.activeId === conv.id){
+        state.activeId = [...state.conversations].sort((a,b)=>b.updatedAt-a.updatedAt)[0].id;
+        state.messages = activeConv().messages;
+        renderAll();
+      }
+      saveHistory();
+    };
+    ops.append(rename, del);
+    item.append(title, time, ops);
+    item.onclick = ()=>{
+      if(conv.id === state.activeId){ document.body.classList.remove('sidebar-open'); return; }
+      if(state.busy){ toast('正在生成回复，请先停止再切换'); return; }
+      state.activeId = conv.id;
+      state.messages = conv.messages;
+      document.body.classList.remove('sidebar-open');
+      renderAll(); saveHistory();
+      setStatus('已切换对话', '');
+    };
+    list.appendChild(item);
+  }
+}
+function newConversation(){
+  if(state.busy){ toast('正在生成回复，请先停止'); return; }
+  const conv = {id:newConvId(), title:'新对话', customTitle:false, createdAt:Date.now(), updatedAt:Date.now(), messages:[]};
+  state.conversations.unshift(conv);
+  state.activeId = conv.id;
+  state.messages = conv.messages;
+  state.images = []; renderPreviews();
+  document.body.classList.remove('sidebar-open');
+  renderAll(); saveHistory();
+  $('prompt').focus();
+}
+
 function apiRoot(){
   return $('base').value.trim().replace(/\/+$/,'').replace(/\/chat\/completions$/,'').replace(/\/models$/,'');
 }
@@ -431,18 +862,44 @@ function saveSettings(){
     localStorage.setItem(LS_SETTINGS, JSON.stringify({
       provider:$('provider').value, base:$('base').value, model:$('model').value,
       temperature:$('temperature').value, maxTokens:$('maxTokens').value,
-      system:$('system').value, stream:$('stream').checked, rememberKey:$('rememberKey').checked
+      system:$('system').value, stream:$('stream').checked, rememberKey:$('rememberKey').checked,
+      compareMode:$('compareMode').checked, modelB:$('modelB').value
     }));
+    localStorage.setItem(LS_THEME, JSON.stringify(themeState));
     if($('rememberKey').checked) localStorage.setItem(LS_KEY, $('key').value);
     else localStorage.removeItem(LS_KEY);
   }catch(e){/* 存储不可用时静默 */}
 }
+function slimMessage(m){
+  const out = {role:m.role, text:m.text, usage:m.usage||null, seconds:m.seconds||null,
+               error:!!m.error, model:m.model||null, hadImages:!!(m.images&&m.images.length)};
+  if(m.compare) out.compare = {a:slimSide(m.compare.a), b:slimSide(m.compare.b)};
+  return out;
+}
+function slimSide(x){ return x ? {model:x.model, text:x.text, usage:x.usage||null, seconds:x.seconds||null, error:!!x.error} : null; }
+function convTitleFrom(messages){
+  const first = messages.find(m=>m.role==='user' && m.text.trim());
+  if(!first) return '新对话';
+  const t = first.text.trim().replace(/\s+/g,' ');
+  return t.length > 26 ? t.slice(0,26) + '…' : t;
+}
+function activeConv(){ return state.conversations.find(c=>c.id===state.activeId) || state.conversations[0]; }
 function saveHistory(){
   try{
+    const conv = activeConv();
+    if(conv){
+      conv.messages = state.messages;
+      if(!conv.customTitle) conv.title = convTitleFrom(state.messages);
+      conv.updatedAt = Date.now();
+    }
     // 图片 dataURL 体积大，不写入本地记录，只保留文字
-    const slim = state.messages.map(m => ({role:m.role, text:m.text, usage:m.usage||null, seconds:m.seconds||null, error:!!m.error, hadImages:!!(m.images&&m.images.length)}));
-    localStorage.setItem(LS_HISTORY, JSON.stringify(slim));
+    const slim = state.conversations.map(c=>({id:c.id, title:c.title, customTitle:!!c.customTitle,
+      createdAt:c.createdAt, updatedAt:c.updatedAt, messages:c.messages.map(slimMessage)}));
+    localStorage.setItem(LS_CONVS, JSON.stringify({activeId:state.activeId, conversations:slim}));
+    // 兼容旧版单对话记录
+    localStorage.setItem(LS_HISTORY, JSON.stringify(state.messages.map(slimMessage)));
   }catch(e){/* 超出配额时放弃保存 */}
+  renderConvList();
 }
 function restore(){
   try{
@@ -455,14 +912,37 @@ function restore(){
       if(s.maxTokens) $('maxTokens').value = s.maxTokens;
       if(s.system) $('system').value = s.system;
       $('stream').checked = s.stream !== false;
+      $('compareMode').checked = !!s.compareMode;
+      if(s.modelB) $('modelB').value = s.modelB;
+      $('compareModelField').classList.toggle('show', !!s.compareMode);
       $('rememberKey').checked = !!s.rememberKey;
       if(s.rememberKey) $('key').value = localStorage.getItem(LS_KEY) || '';
     }
-    const h = JSON.parse(localStorage.getItem(LS_HISTORY) || '[]');
-    if(Array.isArray(h)) state.messages = h.filter(m=>m && m.role && typeof m.text==='string')
-      .map(m=>({role:m.role, text:m.text, images:[], usage:m.usage, seconds:m.seconds, error:!!m.error}));
-  }catch(e){/* 数据损坏则从空白开始 */}
+    const revive = m => ({role:m.role, text:m.text, images:[], usage:m.usage, seconds:m.seconds,
+                           error:!!m.error, model:m.model||null, compare:m.compare||null});
+    const saved = JSON.parse(localStorage.getItem(LS_CONVS) || 'null');
+    if(saved && Array.isArray(saved.conversations) && saved.conversations.length){
+      state.conversations = saved.conversations.map(c=>({id:c.id, title:c.title||'新对话',
+        customTitle:!!c.customTitle, createdAt:c.createdAt||Date.now(), updatedAt:c.updatedAt||Date.now(),
+        messages:(c.messages||[]).filter(m=>m && m.role && typeof m.text==='string').map(revive)}));
+      state.activeId = state.conversations.some(c=>c.id===saved.activeId) ? saved.activeId : state.conversations[0].id;
+    }else{
+      // 迁移旧版单对话历史为第一个对话
+      const h = JSON.parse(localStorage.getItem(LS_HISTORY) || '[]');
+      const msgs = Array.isArray(h) ? h.filter(m=>m && m.role && typeof m.text==='string').map(revive) : [];
+      const conv = {id:newConvId(), title:convTitleFrom(msgs), customTitle:false,
+                    createdAt:Date.now(), updatedAt:Date.now(), messages:msgs};
+      state.conversations = [conv];
+      state.activeId = conv.id;
+    }
+    state.messages = activeConv().messages;
+  }catch(e){/* 数据损坏则从空白开始 */ }
+  if(!state.conversations.length){
+    const conv = {id:newConvId(), title:'新对话', customTitle:false, createdAt:Date.now(), updatedAt:Date.now(), messages:[]};
+    state.conversations = [conv]; state.activeId = conv.id; state.messages = conv.messages;
+  }
 }
+function newConvId(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
 
 /* ---------- 渲染 ---------- */
 function renderMarkdown(text){
@@ -472,54 +952,120 @@ function renderMarkdown(text){
   }
   return null;
 }
+function fillAssistantBody(body, text, streaming){
+  if(streaming && !text){
+    body.innerHTML = '<div class="thinking"><span class="dots"><i></i><i></i><i></i></span>正在思考…</div>';
+    return;
+  }
+  const html = renderMarkdown(text);
+  if(html !== null) body.innerHTML = html; else body.textContent = text;
+  if(streaming) body.insertAdjacentHTML('beforeend', '<span class="typing"></span>');
+  body.querySelectorAll('pre').forEach(pre=>{
+    const code = pre.querySelector('code');
+    const lang = code && [...code.classList].find(c=>c.startsWith('language-'));
+    if(lang){
+      pre.classList.add('has-lang');
+      const tag = document.createElement('span');
+      tag.className = 'code-lang'; tag.textContent = lang.slice(9);
+      pre.appendChild(tag);
+    }
+    if(code && window.hljs){
+      try{ window.hljs.highlightElement(code); }catch(e){/* 高亮失败保持纯文本 */}
+    }
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'code-copy'; btn.textContent = '复制';
+    btn.onclick = ()=>copyText(code ? code.innerText : pre.innerText.replace(/\n?复制$/,''));
+    pre.appendChild(btn);
+  });
+  body.querySelectorAll('a').forEach(a=>{ a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+}
+function metaLine(seconds, usage){
+  const meta = [];
+  if(seconds != null) meta.push('耗时 ' + seconds.toFixed(1) + 's');
+  if(usage) meta.push('Tokens：输入 ' + (usage.prompt_tokens ?? '—') + ' · 输出 ' + (usage.completion_tokens ?? '—') + ' · 合计 ' + (usage.total_tokens ?? '—'));
+  return meta.join('　');
+}
 function messageElement(m, index){
   const wrap = document.createElement('div');
-  wrap.className = 'msg ' + m.role + (m.error ? ' error' : '');
+  wrap.className = 'msg ' + m.role + (m.error ? ' error' : '') + (m.compare ? ' compare' : '');
   const label = document.createElement('div'); label.className = 'role';
-  label.textContent = m.role === 'user' ? '你' : 'AI';
+  label.textContent = m.role === 'user' ? '你' : ('AI' + (m.compare ? ' · 模型对比' : (m.model ? ' · ' + m.model : '')));
   wrap.appendChild(label);
-  const body = document.createElement('div'); body.className = 'msg-body';
-  if(m.role === 'assistant'){
-    const html = renderMarkdown(m.text);
-    if(html !== null) body.innerHTML = html; else body.textContent = m.text;
-    if(m.streaming) body.insertAdjacentHTML('beforeend', '<span class="typing"></span>');
-    body.querySelectorAll('pre').forEach(pre=>{
-      const btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'code-copy'; btn.textContent = '复制';
-      btn.onclick = ()=>copyText(pre.innerText.replace(/\n?复制$/,''));
-      pre.appendChild(btn);
-    });
-    body.querySelectorAll('a').forEach(a=>{ a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+  if(m.compare){
+    const grid = document.createElement('div'); grid.className = 'compare-grid';
+    for(const side of [m.compare.a, m.compare.b]){
+      const col = document.createElement('div'); col.className = 'compare-col';
+      const head = document.createElement('div'); head.className = 'compare-model';
+      head.textContent = side.model || '模型'; head.title = side.model || '';
+      const body = document.createElement('div'); body.className = 'msg-body';
+      fillAssistantBody(body, side.text, side.streaming);
+      col.append(head, body);
+      const meta = metaLine(side.seconds, side.usage);
+      if(meta && !side.streaming){
+        const el = document.createElement('div'); el.className = 'meta'; el.textContent = meta;
+        col.appendChild(el);
+      }
+      grid.appendChild(col);
+    }
+    wrap.appendChild(grid);
   }else{
-    body.textContent = m.text;
+    const body = document.createElement('div'); body.className = 'msg-body';
+    if(m.role === 'assistant') fillAssistantBody(body, m.text, m.streaming);
+    else body.textContent = m.text;
+    wrap.appendChild(body);
   }
-  wrap.appendChild(body);
   if(m.images && m.images.length){
     const row = document.createElement('div'); row.className = 'msg-images';
     m.images.forEach(src=>{ const im = document.createElement('img'); im.src = src; im.alt = '用户上传的图片'; row.appendChild(im); });
     wrap.appendChild(row);
   }
   if(m.role === 'assistant' && !m.streaming){
-    const meta = [];
-    if(m.seconds != null) meta.push('耗时 ' + m.seconds.toFixed(1) + 's');
-    if(m.usage) meta.push('Tokens：输入 ' + (m.usage.prompt_tokens ?? '—') + ' · 输出 ' + (m.usage.completion_tokens ?? '—') + ' · 合计 ' + (m.usage.total_tokens ?? '—'));
-    if(meta.length){
-      const el = document.createElement('div'); el.className = 'meta'; el.textContent = meta.join('　');
-      wrap.appendChild(el);
+    if(!m.compare){
+      const meta = metaLine(m.seconds, m.usage);
+      if(meta){
+        const el = document.createElement('div'); el.className = 'meta'; el.textContent = meta;
+        wrap.appendChild(el);
+      }
     }
     const actions = document.createElement('div'); actions.className = 'msg-actions';
     const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = '复制回复';
-    copy.onclick = ()=>copyText(m.text);
+    copy.onclick = ()=>copyText(m.compare
+      ? ('【' + m.compare.a.model + '】\n' + m.compare.a.text + '\n\n【' + m.compare.b.model + '】\n' + m.compare.b.text)
+      : m.text);
     actions.appendChild(copy);
+    if('speechSynthesis' in window){
+      const speak = document.createElement('button'); speak.type = 'button'; speak.textContent = '🔊 朗读';
+      speak.onclick = ()=>toggleSpeak(m.compare ? m.compare.a.text : m.text, speak);
+      actions.appendChild(speak);
+    }
     wrap.appendChild(actions);
   }
   wrap.dataset.index = index;
   return wrap;
 }
+const PROMPT_CARDS = [
+  ['💻 写代码', '帮我写一个 Python 函数，并解释思路', '帮我写一个 Python 函数：读取一个文件夹里所有 .txt 文件，统计每个文件里出现次数最多的 10 个词，并解释你的实现思路。'],
+  ['🌐 翻译润色', '把一段文字翻译成地道英文', '请把下面这段话翻译成地道的英文，并简单说明几个关键表达为什么这样译：\n\n'],
+  ['📝 总结提炼', '把长文总结成要点', '请把下面这段内容总结成不超过 5 条要点，每条一句话：\n\n'],
+  ['💡 头脑风暴', '围绕一个主题发散想法', '请围绕「如何让我的个人网站更有吸引力」头脑风暴，给我 10 个具体可落地的想法，并按性价比排序。'],
+  ['🎓 讲解概念', '用通俗的话讲清一个概念', '请用通俗易懂的话给我讲解「什么是 API」，最好配一个生活中的例子。'],
+  ['✍️ 写作助手', '帮我写一封得体的邮件', '帮我写一封得体的中文邮件：向老师请假一天，说明身体不适，会补上落下的作业。语气礼貌简洁。']
+];
+const EMPTY_HTML = '<div class="empty"><span class="big"><svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M12 3.2 19.4 12 12 20.8 4.6 12Z" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2" fill="#fff"/></svg></span><h3>开始一次对话</h3><p>配置 API Base URL、API Key 和模型后即可开始聊天。<br>支持流式输出与图片附件；图片识别需要所选模型支持视觉输入。</p>' +
+  '<div class="prompt-cards">' + PROMPT_CARDS.map(c=>
+    '<button type="button" class="prompt-card" data-prompt="' + c[2].replace(/"/g,'&quot;') + '">' +
+    '<span class="pc-title">' + c[0] + '</span><span class="pc-desc">' + c[1] + '</span></button>').join('') + '</div></div>';
 function renderAll(){
   const box = $('messages'); box.innerHTML = '';
   if(!state.messages.length){
-    box.innerHTML = '<div class="empty"><span class="big"><svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M12 3.2 19.4 12 12 20.8 4.6 12Z" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2" fill="#fff"/></svg></span><h3>开始一次对话</h3><p>配置 API Base URL、API Key 和模型后即可开始聊天。<br>支持流式输出与图片附件；图片识别需要所选模型支持视觉输入。</p><div class="chips"><span>流式输出</span><span>图片输入</span><span>多服务商预设</span><span>本地保存</span></div></div>';
+    box.innerHTML = EMPTY_HTML;
+    box.querySelectorAll('.prompt-card').forEach(card=>{
+      card.onclick = ()=>{
+        $('prompt').value = card.dataset.prompt;
+        updateCharCount();
+        if(validate()) send(); else $('prompt').focus();
+      };
+    });
   }else{
     state.messages.forEach((m,i)=>box.appendChild(messageElement(m,i)));
     box.scrollTop = box.scrollHeight;
@@ -579,7 +1125,12 @@ function buildApiMessages(){
   const out = [];
   if($('system').value.trim()) out.push({role:'system', content:$('system').value.trim()});
   for(const m of state.messages){
-    if(m.error) continue;
+    if(m.error || m.streaming) continue;
+    if(m.compare){
+      if(m.compare.a && m.compare.a.text && !m.compare.a.error)
+        out.push({role:'assistant', content:m.compare.a.text});
+      continue;
+    }
     if(m.role === 'user' && m.images && m.images.length){
       out.push({role:'user', content:[
         {type:'text', text:m.text || '请描述这些图片。'},
@@ -591,10 +1142,10 @@ function buildApiMessages(){
   }
   return out;
 }
-function requestBody(stream){
+function requestBody(stream, model, apiMessages){
   const body = {
-    model: $('model').value.trim(),
-    messages: buildApiMessages(),
+    model: model || $('model').value.trim(),
+    messages: apiMessages || buildApiMessages(),
     temperature: Number($('temperature').value),
     stream: !!stream
   };
@@ -622,63 +1173,109 @@ function deltaText(choice){
   return '';
 }
 
+async function performRequest(model, apiMessages, sink){
+  /* sink(piece) 追加流式片段；返回 {text, usage, seconds} */
+  const useStream = $('stream').checked;
+  const started = performance.now();
+  let text = '', usage = null;
+  let res = await fetchWithTimeout(apiRoot() + '/chat/completions', {
+    method:'POST', headers:authHeaders(), body:JSON.stringify(requestBody(useStream, model, apiMessages))
+  }, state.aborter.signal);
+  if(!res.ok && useStream){
+    // 个别服务商不支持 stream_options，降级重试一次
+    const msg = await readError(res);
+    if(/stream_options|include_usage/i.test(msg)){
+      const body = requestBody(true, model, apiMessages); delete body.stream_options;
+      res = await fetchWithTimeout(apiRoot() + '/chat/completions', {
+        method:'POST', headers:authHeaders(), body:JSON.stringify(body)
+      }, state.aborter.signal);
+    }else throw new Error(msg);
+  }
+  if(!res.ok) throw new Error(await readError(res));
+  const isSSE = (res.headers.get('content-type') || '').includes('text/event-stream');
+  if(useStream && isSSE && res.body){
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    for(;;){
+      const {done, value} = await reader.read();
+      if(done) break;
+      buffer += decoder.decode(value, {stream:true});
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for(const line of lines){
+        const trimmed = line.trim();
+        if(!trimmed.startsWith('data:')) continue;
+        const payload = trimmed.slice(5).trim();
+        if(payload === '[DONE]') continue;
+        try{
+          const data = JSON.parse(payload);
+          const piece = deltaText(data.choices?.[0]);
+          if(piece){ text += piece; sink(piece); }
+          if(data.usage) usage = data.usage;
+        }catch(e){/* 忽略不完整的分片 */}
+      }
+    }
+  }else{
+    const data = await res.json();
+    text = deltaText(data.choices?.[0]) || '模型返回了无法识别的内容格式。';
+    if(data.usage) usage = data.usage;
+    sink('');
+  }
+  if(!text) text = '（模型没有返回内容）';
+  return {text, usage, seconds:(performance.now() - started) / 1000};
+}
+
 async function runCompletion(){
-  const assistant = {role:'assistant', text:'', images:[], streaming:true};
+  const compareOn = $('compareMode').checked && $('modelB').value.trim() &&
+                    $('modelB').value.trim() !== $('model').value.trim();
+  const apiMessages = buildApiMessages();
+  let assistant;
+  if(compareOn){
+    assistant = {role:'assistant', text:'', images:[], streaming:true,
+      compare:{a:{model:$('model').value.trim(), text:'', streaming:true},
+               b:{model:$('modelB').value.trim(), text:'', streaming:true}}};
+  }else{
+    assistant = {role:'assistant', text:'', images:[], streaming:true, model:$('model').value.trim()};
+  }
   state.messages.push(assistant);
   renderAll();
   state.aborter = new AbortController();
   state.stopped = false;
-  setBusy(true); setStatus('正在请求模型…', 'busy');
+  setBusy(true); setStatus(compareOn ? '正在对比两个模型…' : '正在请求模型…', 'busy');
   const started = performance.now();
-  const useStream = $('stream').checked;
   try{
-    let res = await fetchWithTimeout(apiRoot() + '/chat/completions', {
-      method:'POST', headers:authHeaders(), body:JSON.stringify(requestBody(useStream))
-    }, state.aborter.signal);
-    if(!res.ok && useStream){
-      // 个别服务商不支持 stream_options，降级重试一次
-      const msg = await readError(res);
-      if(/stream_options|include_usage/i.test(msg)){
-        const body = requestBody(true); delete body.stream_options;
-        res = await fetchWithTimeout(apiRoot() + '/chat/completions', {
-          method:'POST', headers:authHeaders(), body:JSON.stringify(body)
-        }, state.aborter.signal);
-      }else throw new Error(msg);
-    }
-    if(!res.ok) throw new Error(await readError(res));
-
-    const isSSE = (res.headers.get('content-type') || '').includes('text/event-stream');
-    if(useStream && isSSE && res.body){
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      for(;;){
-        const {done, value} = await reader.read();
-        if(done) break;
-        buffer += decoder.decode(value, {stream:true});
-        const lines = buffer.split('\n');
-        buffer = lines.pop();
-        for(const line of lines){
-          const trimmed = line.trim();
-          if(!trimmed.startsWith('data:')) continue;
-          const payload = trimmed.slice(5).trim();
-          if(payload === '[DONE]') continue;
-          try{
-            const data = JSON.parse(payload);
-            const piece = deltaText(data.choices?.[0]);
-            if(piece){ assistant.text += piece; renderLast(); }
-            if(data.usage) assistant.usage = data.usage;
-          }catch(e){/* 忽略不完整的分片 */}
-        }
-      }
+    if(compareOn){
+      const runSide = async side=>{
+        try{
+          const r = await performRequest(side.model, apiMessages, piece=>{
+            if(piece) side.text += piece;
+            renderLast();
+          });
+          side.text = r.text; side.usage = r.usage; side.seconds = r.seconds;
+          recordUsage(r.usage);
+        }catch(e){
+          side.seconds = (performance.now() - started) / 1000;
+          if(state.stopped){
+            side.text = (side.text || '') + '\n\n_（已停止生成）_';
+          }else{
+            side.error = true;
+            side.text = '请求失败：' + (e.message || e);
+          }
+        }finally{ side.streaming = false; renderLast(); }
+      };
+      await Promise.all([runSide(assistant.compare.a), runSide(assistant.compare.b)]);
+      assistant.text = assistant.compare.a.text;
+      setStatus(state.stopped ? '已停止' : '对比完成', state.stopped ? '' : 'ok');
     }else{
-      const data = await res.json();
-      assistant.text = deltaText(data.choices?.[0]) || '模型返回了无法识别的内容格式。';
-      if(data.usage) assistant.usage = data.usage;
+      const r = await performRequest(assistant.model, apiMessages, piece=>{
+        if(piece) assistant.text += piece;
+        renderLast();
+      });
+      assistant.text = r.text; assistant.usage = r.usage; assistant.seconds = r.seconds;
+      recordUsage(r.usage);
+      setStatus('回复完成', 'ok');
     }
-    if(!assistant.text) assistant.text = '（模型没有返回内容）';
-    assistant.seconds = (performance.now() - started) / 1000;
-    setStatus('回复完成', 'ok');
   }catch(e){
     assistant.seconds = (performance.now() - started) / 1000;
     if(state.stopped){
@@ -691,6 +1288,7 @@ async function runCompletion(){
     }
   }finally{
     assistant.streaming = false;
+    if(assistant.compare){ assistant.compare.a.streaming = false; assistant.compare.b.streaming = false; }
     state.aborter = null;
     setBusy(false);
     renderAll(); saveHistory(); saveSettings();
@@ -706,6 +1304,9 @@ function validate(needModel = true){
 }
 async function send(){
   if(state.busy) return;
+  if($('compareMode').checked && !$('modelB').value.trim()){
+    toast('已开启多模型对比，请填写第二个模型'); $('modelB').focus(); return;
+  }
   const text = $('prompt').value.trim();
   if(!text && !state.images.length) return;
   if(!validate()) return;
@@ -715,6 +1316,42 @@ async function send(){
   saveHistory();
   await runCompletion();
 }
+
+/* ---------- 语音输入 / 朗读 ---------- */
+function toggleSpeak(text, btn){
+  if(speechSynthesis.speaking){ speechSynthesis.cancel(); btn.textContent = '🔊 朗读'; return; }
+  const clean = String(text || '').replace(/```[\s\S]*?```/g, '（代码省略）')
+    .replace(/[#>*_`\[\]()!-]/g, ' ').replace(/\s+/g, ' ').trim();
+  if(!clean) return;
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = 'zh-CN';
+  u.onend = u.onerror = ()=>{ btn.textContent = '🔊 朗读'; };
+  btn.textContent = '⏹ 停止朗读';
+  speechSynthesis.speak(u);
+}
+(function setupVoice(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR) return;
+  const btn = $('voiceBtn');
+  btn.hidden = false;
+  let rec = null, baseText = '';
+  btn.onclick = ()=>{
+    if(rec){ rec.stop(); return; }
+    rec = new SR();
+    rec.lang = 'zh-CN'; rec.interimResults = true; rec.continuous = false;
+    baseText = $('prompt').value;
+    btn.classList.add('recording'); btn.textContent = '⏺ 聆听中…';
+    rec.onresult = e=>{
+      let interim = '', final = '';
+      for(const r of e.results){ if(r.isFinal) final += r[0].transcript; else interim += r[0].transcript; }
+      $('prompt').value = baseText + final + interim;
+      updateCharCount();
+    };
+    rec.onerror = e=>{ if(e.error !== 'aborted') toast('语音识别失败：' + e.error); };
+    rec.onend = ()=>{ rec = null; btn.classList.remove('recording'); btn.textContent = '🎙 语音'; $('prompt').focus(); };
+    try{ rec.start(); }catch(e){ rec = null; btn.classList.remove('recording'); btn.textContent = '🎙 语音'; }
+  };
+})();
 
 /* ---------- 事件绑定 ---------- */
 $('provider').addEventListener('change', ()=>{
@@ -746,6 +1383,24 @@ $('toggleSettings').onclick = ()=>{
   panel.classList.toggle('collapsed');
   $('toggleSettings').textContent = panel.classList.contains('collapsed') ? '展开' : '收起';
 };
+
+$('menuBtn').onclick = ()=>{
+  if(innerWidth <= 850) document.body.classList.toggle('sidebar-open');
+  else document.body.classList.toggle('sidebar-hidden');
+};
+$('sidebarOverlay').onclick = ()=>document.body.classList.remove('sidebar-open');
+$('newChat').onclick = newConversation;
+$('themeMode').addEventListener('change', ()=>{
+  themeState.mode = $('themeMode').value; applyTheme(); saveSettings();
+});
+document.querySelectorAll('.accent-swatch').forEach(b=>{
+  b.onclick = ()=>{ themeState.accent = b.dataset.accentChoice; applyTheme(); saveSettings(); };
+});
+$('compareMode').addEventListener('change', ()=>{
+  $('compareModelField').classList.toggle('show', $('compareMode').checked);
+  saveSettings();
+});
+$('modelB').addEventListener('input', saveSettings);
 
 $('test').onclick = async ()=>{
   if(!validate(false)) return;
@@ -818,14 +1473,23 @@ $('regen').onclick = async ()=>{
 };
 $('clear').onclick = ()=>{
   if(state.busy) return;
-  state.messages = []; state.images = []; renderPreviews(); renderAll(); saveHistory();
+  const conv = activeConv();
+  conv.messages = []; conv.customTitle = false; conv.title = '新对话';
+  state.messages = conv.messages;
+  state.images = []; renderPreviews(); renderAll(); saveHistory();
   setStatus('对话已清空', '');
 };
 $('exportChat').onclick = ()=>{
   if(!state.messages.length){ toast('还没有对话可以导出'); return; }
   const lines = ['# API Hub 对话导出', '', '- 模型：' + $('model').value, '- 导出时间：' + new Date().toLocaleString(), ''];
   for(const m of state.messages){
-    lines.push(m.role === 'user' ? '## 你' : '## AI', '', m.text || '（图片消息）', '');
+    if(m.compare){
+      lines.push('## AI · 模型对比', '',
+        '### ' + m.compare.a.model, '', m.compare.a.text || '', '',
+        '### ' + m.compare.b.model, '', m.compare.b.text || '', '');
+    }else{
+      lines.push(m.role === 'user' ? '## 你' : '## AI' + (m.model ? '（' + m.model + '）' : ''), '', m.text || '（图片消息）', '');
+    }
   }
   const blob = new Blob([lines.join('\n')], {type:'text/markdown;charset=utf-8'});
   const a = document.createElement('a');
@@ -836,18 +1500,26 @@ $('exportChat').onclick = ()=>{
   toast('对话已导出');
 };
 $('wipeLocal').onclick = ()=>{
-  if(!confirm('确定要清除本机保存的设置、对话记录和记住的 Key 吗？')) return;
-  localStorage.removeItem(LS_SETTINGS);
-  localStorage.removeItem(LS_HISTORY);
-  localStorage.removeItem(LS_KEY);
+  if(!confirm('确定要清除本机保存的设置、全部对话、用量统计和记住的 Key 吗？')) return;
+  [LS_SETTINGS, LS_HISTORY, LS_KEY, LS_CONVS, LS_THEME, LS_USAGE].forEach(k=>localStorage.removeItem(k));
   $('key').value = ''; $('rememberKey').checked = false;
-  state.messages = []; renderAll();
+  themeState.mode = 'dark'; themeState.accent = 'violet'; applyTheme();
+  state.usage = {total:emptyUsage(), days:{}}; renderUsage();
+  const conv = {id:newConvId(), title:'新对话', customTitle:false, createdAt:Date.now(), updatedAt:Date.now(), messages:[]};
+  state.conversations = [conv]; state.activeId = conv.id; state.messages = conv.messages;
+  renderAll(); renderConvList();
   setStatus('本地数据已清除', '');
   toast('本地数据已清除');
 };
 
 restore();
+applyTheme();
+loadUsage();
 renderAll();
+renderConvList();
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register('sw.js').catch(()=>{/* 离线缓存不可用时静默 */});
+}
 setStatus($('key').value.trim() ? '就绪' : '等待配置 API', $('key').value.trim() ? 'ok' : '');
 </script>
 </body>
