@@ -4,180 +4,647 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#081426">
+<meta name="description" content="API Hub — 通用 OpenAI 兼容 API 连接平台，支持流式输出、图片输入与多服务商预设。">
 <title>API Hub · 通用 API 连接平台</title>
 <!-- Markdown 渲染 + HTML 消毒：避免把模型返回内容当作可信 HTML 执行 -->
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#071326;--panel:#10213b;--panel2:#0a192e;--line:#294365;--text:#e8f1ff;--muted:#9aacc5;--blue:#73a7ff;--blue2:#315f9c;--user:#1d4777;--danger:#ff7777;--green:#62d6a0}
+:root{color-scheme:dark;--bg:#071326;--panel:#10213b;--line:#294365;--text:#e8f1ff;--muted:#9aacc5;--blue:#73a7ff;--user:#1d4777;--danger:#ff7777;--green:#62d6a0;--amber:#f5c66b}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at top,#172d4c 0,#081426 48%,#06101f 100%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
-header{height:66px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#081426dd;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+body{margin:0;background:radial-gradient(ellipse at top,#172d4c 0,#081426 48%,#06101f 100%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+header{height:66px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#081426dd;position:sticky;top:0;z-index:20;backdrop-filter:blur(12px)}
 .brand{font-size:21px;font-weight:800;letter-spacing:.3px}.brand span{color:var(--blue)}
+.brand .ver{font-size:11px;font-weight:700;color:#0b1a30;background:var(--blue);border-radius:99px;padding:2px 8px;margin-left:8px;vertical-align:2px}
 header small{color:var(--muted)}
-main{max-width:1250px;margin:24px auto;padding:0 18px;display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px}
+main{max-width:1280px;margin:24px auto;padding:0 18px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
 .panel,.chat-panel{background:linear-gradient(160deg,#132744,#0b1a30);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 36px #0003}
-.panel{padding:20px;height:max-content}.panel h2,.chat-head h2{font-size:19px;margin:0 0 18px}
+.panel{padding:20px;position:sticky;top:90px}
+.panel h2,.chat-head h2{font-size:19px;margin:0}
+.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .field{margin:14px 0}.field label{display:block;font-size:13px;color:#bdcce0;margin-bottom:7px}
 input,textarea,select{width:100%;border:1px solid #355273;background:#07172b;color:var(--text);border-radius:10px;padding:11px 12px;font:inherit;outline:none}
 input:focus,textarea:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #73a7ff20}
-textarea{resize:vertical;min-height:82px}
-button{border:1px solid #41658e;background:#203d62;color:#f4f8ff;padding:10px 14px;border-radius:11px;font:600 14px inherit;cursor:pointer}
-button:hover{filter:brightness(1.15)}button:disabled{opacity:.5;cursor:not-allowed}
-.btn-row{display:flex;gap:8px;flex-wrap:wrap}.btn-primary{background:linear-gradient(135deg,#3d75bb,#31578e);border-color:#5689c5}.btn-quiet{background:#132945}.hint{font-size:12px;color:var(--muted);line-height:1.55;margin-top:8px}.warning{border:1px solid #8a6838;background:#3b2d19;color:#f5d9a5;padding:10px;border-radius:10px;font-size:12px;line-height:1.55;margin-top:16px}
+textarea{resize:vertical;min-height:76px}
+button{border:1px solid #41658e;background:#203d62;color:#f4f8ff;padding:10px 14px;border-radius:11px;font:600 14px inherit;cursor:pointer;transition:filter .15s,transform .05s}
+button:hover{filter:brightness(1.18)}button:active{transform:translateY(1px)}button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn-primary{background:linear-gradient(135deg,#3d75bb,#31578e);border-color:#5689c5}
+.btn-quiet{background:#132945}.btn-danger{background:#5c2430;border-color:#8d3a47}
+.btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.hint{font-size:12px;color:var(--muted);line-height:1.55;margin-top:8px}
+.warning{border:1px solid #8a6838;background:#3b2d19;color:#f5d9a5;padding:10px;border-radius:10px;font-size:12px;line-height:1.55;margin-top:16px}
+.key-row{display:flex;gap:8px}.key-row input{flex:1;min-width:0}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#bdcce0;margin:10px 0;cursor:pointer;line-height:1.45}
+.check input{width:auto;margin-top:2px;accent-color:var(--blue)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .chat-panel{min-height:calc(100vh - 116px);display:flex;flex-direction:column;overflow:hidden}
-.chat-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
-.chat-head h2{margin:0}.status{font-size:12px;color:var(--muted)}
-.messages{padding:20px;display:flex;flex-direction:column;gap:16px;flex:1;overflow-y:auto;min-height:350px;max-height:calc(100vh - 330px)}
-.msg{max-width:92%;border:1px solid #294365;border-radius:15px;padding:13px 16px;line-height:1.65;overflow-wrap:anywhere}
+.chat-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px;margin-top:4px}
+.dot{width:9px;height:9px;border-radius:50%;background:#64748b;flex:none}
+.dot.ok{background:var(--green);box-shadow:0 0 8px #62d6a088}.dot.busy{background:var(--amber);animation:pulse 1s infinite}.dot.err{background:var(--danger)}
+@keyframes pulse{50%{opacity:.35}}
+.messages{padding:20px;display:flex;flex-direction:column;gap:16px;flex:1;overflow-y:auto;min-height:350px;max-height:calc(100vh - 330px);scroll-behavior:smooth}
+.msg{max-width:92%;border:1px solid #294365;border-radius:15px;padding:13px 16px;line-height:1.65;overflow-wrap:anywhere;position:relative}
 .msg.user{align-self:flex-end;background:linear-gradient(145deg,#204c7d,#16395f);border-color:#416e9e}
 .msg.assistant{align-self:flex-start;background:#08182c}
-.msg .role{font-size:11px;color:#a9c3e6;margin-bottom:7px;font-weight:700;letter-spacing:.4px}
+.msg.error{border-color:#8d3a47;background:#2b1420}
+.msg .role{font-size:11px;color:#a9c3e6;margin-bottom:7px;font-weight:700;letter-spacing:.4px;display:flex;justify-content:space-between;gap:12px}
+.msg .meta{font-size:11px;color:var(--muted);margin-top:9px;border-top:1px dashed #294365;padding-top:7px}
+.msg-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.msg-actions button{padding:3px 9px;font-size:11px;border-radius:7px;background:#132945}
 .msg-body p{margin:0 0 10px}.msg-body p:last-child{margin-bottom:0}
 .msg-body h1,.msg-body h2,.msg-body h3,.msg-body h4{line-height:1.35;margin:16px 0 9px;color:#f0f6ff}
 .msg-body h1{font-size:1.35em}.msg-body h2{font-size:1.2em}.msg-body h3{font-size:1.08em}
 .msg-body ul,.msg-body ol{padding-left:1.5em;margin:8px 0}.msg-body li{margin:4px 0}
 .msg-body blockquote{margin:10px 0;padding:8px 13px;border-left:3px solid #6c9fe8;background:#102641;color:#c7d8ee}
-.msg-body code{font-family:ui-monospace,monospace;background:#172d48;padding:2px 5px;border-radius:5px;font-size:.92em}
-.msg-body pre{background:#04101f;border:1px solid #294365;padding:13px;border-radius:10px;overflow:auto}
+.msg-body code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#172d48;padding:2px 5px;border-radius:5px;font-size:.92em}
+.msg-body pre{background:#04101f;border:1px solid #294365;padding:13px;border-radius:10px;overflow:auto;position:relative}
 .msg-body pre code{background:none;padding:0}
+.code-copy{position:absolute;top:7px;right:7px;padding:3px 9px;font-size:11px;border-radius:7px;opacity:.85}
 .msg-body a{color:#8dbaff;text-decoration:underline}.msg-body table{border-collapse:collapse;display:block;overflow:auto}
 .msg-body th,.msg-body td{border:1px solid #3a5575;padding:7px 10px}.msg-body th{background:#18304e}
+.msg-body img{max-width:100%}
 .msg-images{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.msg-images img{max-width:180px;max-height:160px;object-fit:contain;border-radius:9px;border:1px solid #456080}
+.typing{display:inline-block;width:8px;height:15px;background:var(--blue);vertical-align:-2px;animation:pulse .8s infinite;border-radius:2px}
 .composer{padding:16px 20px;border-top:1px solid var(--line);background:#0b1a30}
+.composer.dragover{outline:2px dashed var(--blue);outline-offset:-8px}
 .composer textarea{min-height:76px;max-height:180px}
 .composer-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
 .attachments{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.preview{position:relative}.preview img{width:66px;height:66px;object-fit:cover;border-radius:8px;border:1px solid #52739a}
+.preview{position:relative}.preview img{width:66px;height:66px;object-fit:cover;border-radius:8px;border:1px solid #52739a;display:block}
 .preview button{position:absolute;right:-7px;top:-7px;padding:1px 6px;border-radius:50%;background:#8d303b}
-.empty{color:var(--muted);text-align:center;margin:auto;max-width:400px;line-height:1.7}
+.empty{color:var(--muted);text-align:center;margin:auto;max-width:460px;line-height:1.75}
+.empty .big{font-size:34px;display:block;margin-bottom:8px}
 .small{font-size:11px;color:var(--muted)}
-@media(max-width:850px){main{grid-template-columns:1fr;margin:12px auto;gap:12px}.panel{padding:16px}.chat-panel{min-height:70vh}.messages{max-height:55vh;padding:14px}.msg{max-width:97%}header{padding:0 15px}}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#102641;border:1px solid #41658e;color:var(--text);padding:11px 18px;border-radius:12px;box-shadow:0 12px 32px #0008;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90vw;text-align:center;font-size:14px}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toggleSettings{display:none}
+@media(max-width:850px){
+  main{grid-template-columns:1fr;margin:12px auto;gap:12px;padding:0 12px}
+  .panel{padding:16px;position:static}
+  .panel.collapsed .panel-body{display:none}
+  #toggleSettings{display:inline-block}
+  .chat-panel{min-height:70vh}.messages{max-height:55vh;padding:14px}.msg{max-width:97%}
+  header{padding:0 15px}header small{display:none}
+}
 </style>
 </head>
 <body>
-<header><div class="brand">◇ API <span>HUB</span></div><small>通用 API 连接平台 · Vision</small></header>
+<header>
+  <div class="brand">◇ API <span>HUB</span><span class="ver">v2</span></div>
+  <small>通用 API 连接平台 · 流式输出 · Vision</small>
+</header>
 <main>
-<aside class="panel">
-<h2>连接设置</h2>
-<div class="field"><label for="base">API Base URL</label><input id="base" value="https://api.deepseek.com" placeholder="https://api.example.com"><div class="hint">通常填写服务商提供的 API 根地址，不要填写 /chat/completions。</div></div>
-<div class="field"><label for="key">API Key</label><input id="key" type="password" placeholder="输入你的 API Key" autocomplete="off"></div>
-<div class="field"><label for="model">当前模型</label><input id="model" value="deepseek-chat" placeholder="例如 deepseek-chat"></div>
-<div class="btn-row"><button id="loadModels" class="btn-quiet">加载模型列表</button><button id="test" class="btn-primary">测试连接</button></div>
-<div class="field"><label for="temperature">Temperature：<span id="tempValue">0.7</span></label><input id="temperature" type="range" min="0" max="2" step="0.1" value="0.7"></div>
-<div class="field"><label for="system">系统提示词</label><textarea id="system" placeholder="例如：请用清晰、准确的中文回答。"></textarea></div>
-<div class="warning">安全提醒：当前版本是浏览器直连 API。任何访问网站的人都可能查看自己输入的 Key；不要把你自己的 API Key 写进网页或公开仓库。若要开放给多人使用，请先部署带登录、额度和限流的后端代理。</div>
+<aside class="panel" id="settingsPanel">
+  <div class="panel-head"><h2>连接设置</h2><button id="toggleSettings" class="btn-quiet btn-sm" type="button">收起</button></div>
+  <div class="panel-body">
+    <div class="field">
+      <label for="provider">服务商预设</label>
+      <select id="provider">
+        <option value="deepseek">DeepSeek</option>
+        <option value="openai">OpenAI</option>
+        <option value="openrouter">OpenRouter</option>
+        <option value="moonshot">Moonshot（Kimi）</option>
+        <option value="siliconflow">硅基流动 SiliconFlow</option>
+        <option value="custom">自定义（OpenAI 兼容）</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="base">API Base URL</label>
+      <input id="base" value="https://api.deepseek.com" placeholder="https://api.example.com/v1" spellcheck="false">
+      <div class="hint">填写服务商的 API 根地址，不要带 /chat/completions（带了也会自动去掉）。</div>
+    </div>
+    <div class="field">
+      <label for="key">API Key</label>
+      <div class="key-row">
+        <input id="key" type="password" placeholder="输入你的 API Key" autocomplete="off" spellcheck="false">
+        <button id="toggleKey" class="btn-quiet" type="button" aria-label="显示或隐藏 API Key">显示</button>
+      </div>
+      <label class="check"><input type="checkbox" id="rememberKey"><span>在本机浏览器记住 Key（只存在你自己的浏览器里，公共电脑请勿勾选）</span></label>
+    </div>
+    <div class="field">
+      <label for="model">当前模型</label>
+      <input id="model" value="deepseek-chat" list="modelList" placeholder="例如 deepseek-chat" spellcheck="false">
+      <datalist id="modelList"></datalist>
+      <div class="hint" id="modelHint">点「加载模型列表」后可在这里下拉选择，也可以手动输入。</div>
+    </div>
+    <div class="btn-row">
+      <button id="loadModels" class="btn-quiet" type="button">加载模型列表</button>
+      <button id="test" class="btn-primary" type="button">测试连接</button>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label for="temperature">Temperature：<span id="tempValue">0.7</span></label>
+        <input id="temperature" type="range" min="0" max="2" step="0.1" value="0.7">
+      </div>
+      <div class="field">
+        <label for="maxTokens">最大输出 Tokens</label>
+        <input id="maxTokens" type="number" min="1" step="1" placeholder="不限">
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="stream" checked><span>流式输出（打字机效果，可随时停止）</span></label>
+    <div class="field">
+      <label for="system">系统提示词</label>
+      <textarea id="system" placeholder="例如：请用清晰、准确的中文回答。"></textarea>
+    </div>
+    <div class="btn-row">
+      <button id="exportChat" class="btn-quiet btn-sm" type="button">导出对话 (.md)</button>
+      <button id="wipeLocal" class="btn-danger btn-sm" type="button">清除本地数据</button>
+    </div>
+    <div class="warning">安全提醒：这是浏览器直连 API 的单文件应用。不要把你自己的 API Key 写进网页或公开仓库；勾选「记住 Key」后它只保存在本机浏览器。若要开放给多人使用，请先部署带登录、额度和限流的后端代理。</div>
+  </div>
 </aside>
+
 <section class="chat-panel">
-<div class="chat-head"><div><h2>聊天对话</h2><div class="status" id="status">尚未连接</div></div><div class="btn-row"><button id="clear" class="btn-quiet">清空对话</button></div></div>
-<div class="messages" id="messages"><div class="empty">配置 API Base URL、API Key 和模型后即可开始聊天。<br>支持图片附件；图片识别需要所选模型支持视觉输入。</div></div>
-<div class="composer">
-<textarea id="prompt" placeholder="输入消息…（Enter 发送，Shift + Enter 换行）"></textarea>
-<div class="attachments" id="previews"></div>
-<div class="composer-bottom"><div class="btn-row"><input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden><button id="addImage" class="btn-quiet">＋ 添加图片</button><span class="small">最多 4 张，每张不超过 5 MB</span></div><button id="send" class="btn-primary">发送</button></div>
-</div>
+  <div class="chat-head">
+    <div>
+      <h2>聊天对话</h2>
+      <div class="status"><span class="dot" id="statusDot"></span><span id="status">尚未连接</span></div>
+    </div>
+    <div class="btn-row">
+      <button id="regen" class="btn-quiet btn-sm" type="button" disabled>↻ 重新生成</button>
+      <button id="clear" class="btn-quiet btn-sm" type="button">清空对话</button>
+    </div>
+  </div>
+  <div class="messages" id="messages" aria-live="polite"></div>
+  <div class="composer" id="composer">
+    <textarea id="prompt" placeholder="输入消息…（Enter 发送，Shift + Enter 换行；可粘贴或拖入图片）"></textarea>
+    <div class="attachments" id="previews"></div>
+    <div class="composer-bottom">
+      <div class="btn-row">
+        <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+        <button id="addImage" class="btn-quiet" type="button">＋ 添加图片</button>
+        <span class="small">最多 4 张，每张不超过 5 MB</span>
+        <span class="small" id="charCount"></span>
+      </div>
+      <div class="btn-row">
+        <button id="stop" class="btn-danger" type="button" hidden>■ 停止</button>
+        <button id="send" class="btn-primary" type="button">发送</button>
+      </div>
+    </div>
+  </div>
 </section>
 </main>
+<div id="toast" role="status"></div>
+
 <script>
 const $ = id => document.getElementById(id);
-const state = {history:[], images:[], busy:false};
-const MAX_IMAGES=4, MAX_SIZE=5*1024*1024;
-$('temperature').addEventListener('input',()=> $('tempValue').textContent=$('temperature').value);
-function apiRoot(){return $('base').value.trim().replace(/\/+$/,'');}
-function headers(){return {'Content-Type':'application/json','Authorization':'Bearer '+$('key').value.trim()};}
-function addMessage(role,content,images=[]){
-  const empty=document.querySelector('.empty'); if(empty) empty.remove();
-  const wrap=document.createElement('div'); wrap.className='msg '+role;
-  const label=document.createElement('div');label.className='role';label.textContent=role==='user'?'你':'AI';wrap.appendChild(label);
-  const body=document.createElement('div');body.className='msg-body';
-  if(role==='assistant'){
-    // Markdown 转 HTML 后必须经过 DOMPurify 消毒；库不可用时退回纯文本。
-    if(window.marked && window.DOMPurify){
-      const raw=window.marked.parse(String(content??''),{breaks:true,gfm:true});
-      body.innerHTML=window.DOMPurify.sanitize(raw,{USE_PROFILES:{html:true}});
-    }else{body.textContent=String(content??'');}
-  }else{body.textContent=String(content??'');}
-  wrap.appendChild(body);
-  if(images.length){const row=document.createElement('div');row.className='msg-images';images.forEach(src=>{const im=document.createElement('img');im.src=src;im.alt='用户上传的图片';row.appendChild(im)});wrap.appendChild(row);}
-  $('messages').appendChild(wrap);$('messages').scrollTop=$('messages').scrollHeight;
+const MAX_IMAGES = 4, MAX_SIZE = 5 * 1024 * 1024, REQUEST_TIMEOUT_MS = 180000;
+const LS_SETTINGS = 'apihub.settings.v2', LS_HISTORY = 'apihub.history.v2', LS_KEY = 'apihub.key.v2';
+
+const PRESETS = {
+  deepseek:    {base:'https://api.deepseek.com',        model:'deepseek-chat'},
+  openai:      {base:'https://api.openai.com/v1',       model:'gpt-4o-mini'},
+  openrouter:  {base:'https://openrouter.ai/api/v1',    model:'openai/gpt-4o-mini'},
+  moonshot:    {base:'https://api.moonshot.cn/v1',      model:'moonshot-v1-8k'},
+  siliconflow: {base:'https://api.siliconflow.cn/v1',   model:'deepseek-ai/DeepSeek-V3'},
+  custom:      {base:'',                                model:''}
+};
+
+/* messages: {role, text, images:[dataURL], usage, seconds, error} */
+const state = {messages:[], images:[], busy:false, aborter:null, stopped:false};
+
+let toastTimer = null;
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 3200);
 }
-function setBusy(v){state.busy=v;$('send').disabled=v;$('loadModels').disabled=v;$('test').disabled=v;$('status').textContent=v?'正在请求模型…':'就绪';}
-function fileToDataURL(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);});}
-$('addImage').onclick=()=>$('imageInput').click();
-$('imageInput').addEventListener('change',async e=>{
-  const files=[...e.target.files];e.target.value='';
+function setStatus(text, kind=''){
+  $('status').textContent = text;
+  $('statusDot').className = 'dot' + (kind ? ' ' + kind : '');
+}
+function apiRoot(){
+  return $('base').value.trim().replace(/\/+$/,'').replace(/\/chat\/completions$/,'').replace(/\/models$/,'');
+}
+function authHeaders(){
+  return {'Content-Type':'application/json','Authorization':'Bearer ' + $('key').value.trim()};
+}
+
+/* ---------- 本地保存 ---------- */
+function saveSettings(){
+  try{
+    localStorage.setItem(LS_SETTINGS, JSON.stringify({
+      provider:$('provider').value, base:$('base').value, model:$('model').value,
+      temperature:$('temperature').value, maxTokens:$('maxTokens').value,
+      system:$('system').value, stream:$('stream').checked, rememberKey:$('rememberKey').checked
+    }));
+    if($('rememberKey').checked) localStorage.setItem(LS_KEY, $('key').value);
+    else localStorage.removeItem(LS_KEY);
+  }catch(e){/* 存储不可用时静默 */}
+}
+function saveHistory(){
+  try{
+    // 图片 dataURL 体积大，不写入本地记录，只保留文字
+    const slim = state.messages.map(m => ({role:m.role, text:m.text, usage:m.usage||null, seconds:m.seconds||null, error:!!m.error, hadImages:!!(m.images&&m.images.length)}));
+    localStorage.setItem(LS_HISTORY, JSON.stringify(slim));
+  }catch(e){/* 超出配额时放弃保存 */}
+}
+function restore(){
+  try{
+    const s = JSON.parse(localStorage.getItem(LS_SETTINGS) || 'null');
+    if(s){
+      if(PRESETS[s.provider]) $('provider').value = s.provider;
+      if(s.base) $('base').value = s.base;
+      if(s.model) $('model').value = s.model;
+      if(s.temperature != null){ $('temperature').value = s.temperature; $('tempValue').textContent = s.temperature; }
+      if(s.maxTokens) $('maxTokens').value = s.maxTokens;
+      if(s.system) $('system').value = s.system;
+      $('stream').checked = s.stream !== false;
+      $('rememberKey').checked = !!s.rememberKey;
+      if(s.rememberKey) $('key').value = localStorage.getItem(LS_KEY) || '';
+    }
+    const h = JSON.parse(localStorage.getItem(LS_HISTORY) || '[]');
+    if(Array.isArray(h)) state.messages = h.filter(m=>m && m.role && typeof m.text==='string')
+      .map(m=>({role:m.role, text:m.text, images:[], usage:m.usage, seconds:m.seconds, error:!!m.error}));
+  }catch(e){/* 数据损坏则从空白开始 */}
+}
+
+/* ---------- 渲染 ---------- */
+function renderMarkdown(text){
+  if(window.marked && window.DOMPurify){
+    const raw = window.marked.parse(String(text ?? ''), {breaks:true, gfm:true});
+    return window.DOMPurify.sanitize(raw, {USE_PROFILES:{html:true}});
+  }
+  return null;
+}
+function messageElement(m, index){
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + m.role + (m.error ? ' error' : '');
+  const label = document.createElement('div'); label.className = 'role';
+  label.textContent = m.role === 'user' ? '你' : 'AI';
+  wrap.appendChild(label);
+  const body = document.createElement('div'); body.className = 'msg-body';
+  if(m.role === 'assistant'){
+    const html = renderMarkdown(m.text);
+    if(html !== null) body.innerHTML = html; else body.textContent = m.text;
+    if(m.streaming) body.insertAdjacentHTML('beforeend', '<span class="typing"></span>');
+    body.querySelectorAll('pre').forEach(pre=>{
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'code-copy'; btn.textContent = '复制';
+      btn.onclick = ()=>copyText(pre.innerText.replace(/\n?复制$/,''));
+      pre.appendChild(btn);
+    });
+    body.querySelectorAll('a').forEach(a=>{ a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+  }else{
+    body.textContent = m.text;
+  }
+  wrap.appendChild(body);
+  if(m.images && m.images.length){
+    const row = document.createElement('div'); row.className = 'msg-images';
+    m.images.forEach(src=>{ const im = document.createElement('img'); im.src = src; im.alt = '用户上传的图片'; row.appendChild(im); });
+    wrap.appendChild(row);
+  }
+  if(m.role === 'assistant' && !m.streaming){
+    const meta = [];
+    if(m.seconds != null) meta.push('耗时 ' + m.seconds.toFixed(1) + 's');
+    if(m.usage) meta.push('Tokens：输入 ' + (m.usage.prompt_tokens ?? '—') + ' · 输出 ' + (m.usage.completion_tokens ?? '—') + ' · 合计 ' + (m.usage.total_tokens ?? '—'));
+    if(meta.length){
+      const el = document.createElement('div'); el.className = 'meta'; el.textContent = meta.join('　');
+      wrap.appendChild(el);
+    }
+    const actions = document.createElement('div'); actions.className = 'msg-actions';
+    const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = '复制回复';
+    copy.onclick = ()=>copyText(m.text);
+    actions.appendChild(copy);
+    wrap.appendChild(actions);
+  }
+  wrap.dataset.index = index;
+  return wrap;
+}
+function renderAll(){
+  const box = $('messages'); box.innerHTML = '';
+  if(!state.messages.length){
+    box.innerHTML = '<div class="empty"><span class="big">◇</span>配置 API Base URL、API Key 和模型后即可开始聊天。<br>支持流式输出与图片附件；图片识别需要所选模型支持视觉输入。</div>';
+  }else{
+    state.messages.forEach((m,i)=>box.appendChild(messageElement(m,i)));
+    box.scrollTop = box.scrollHeight;
+  }
+  $('regen').disabled = state.busy || !state.messages.some(m=>m.role==='user');
+}
+function renderLast(){
+  const box = $('messages');
+  const i = state.messages.length - 1;
+  const old = box.querySelector('[data-index="' + i + '"]');
+  const el = messageElement(state.messages[i], i);
+  if(old) old.replaceWith(el); else { box.querySelector('.empty')?.remove(); box.appendChild(el); }
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 220;
+  if(nearBottom) box.scrollTop = box.scrollHeight;
+}
+async function copyText(text){
+  try{ await navigator.clipboard.writeText(text); toast('已复制到剪贴板'); }
+  catch(e){ toast('复制失败，请手动选择复制'); }
+}
+
+/* ---------- 图片附件 ---------- */
+function fileToDataURL(file){
+  return new Promise((resolve,reject)=>{
+    const r = new FileReader();
+    r.onload = ()=>resolve(r.result); r.onerror = reject; r.readAsDataURL(file);
+  });
+}
+async function addFiles(files){
   for(const f of files){
-    if(state.images.length>=MAX_IMAGES){alert('最多添加 4 张图片。');break;}
-    if(!['image/jpeg','image/png','image/webp'].includes(f.type)){alert('只支持 JPG、PNG、WebP 图片。');continue;}
-    if(f.size>MAX_SIZE){alert('单张图片不能超过 5 MB。');continue;}
-    try{state.images.push({name:f.name,data:await fileToDataURL(f)});}catch{alert('读取图片失败。');}
+    if(state.images.length >= MAX_IMAGES){ toast('最多添加 4 张图片'); break; }
+    if(!['image/jpeg','image/png','image/webp','image/gif'].includes(f.type)){ toast('只支持 JPG、PNG、WebP、GIF 图片'); continue; }
+    if(f.size > MAX_SIZE){ toast('单张图片不能超过 5 MB'); continue; }
+    try{ state.images.push({name:f.name || 'image', data:await fileToDataURL(f)}); }
+    catch(e){ toast('读取图片失败'); }
   }
   renderPreviews();
-});
+}
 function renderPreviews(){
-  const box=$('previews');box.innerHTML='';
-  state.images.forEach((it,i)=>{const item=document.createElement('div');item.className='preview';const im=document.createElement('img');im.src=it.data;im.alt=it.name;const b=document.createElement('button');b.type='button';b.textContent='×';b.onclick=()=>{state.images.splice(i,1);renderPreviews();};item.append(im,b);box.appendChild(item);});
+  const box = $('previews'); box.innerHTML = '';
+  state.images.forEach((it,i)=>{
+    const item = document.createElement('div'); item.className = 'preview';
+    const im = document.createElement('img'); im.src = it.data; im.alt = it.name;
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '×'; b.title = '移除';
+    b.onclick = ()=>{ state.images.splice(i,1); renderPreviews(); };
+    item.append(im,b); box.appendChild(item);
+  });
 }
-function assistantText(data){
-  const c=data?.choices?.[0]?.message?.content;
-  if(typeof c==='string')return c;
-  if(Array.isArray(c))return c.map(x=>x.text||'').filter(Boolean).join('\n');
-  return '模型返回了无法识别的内容格式。';
+
+/* ---------- 请求 ---------- */
+function setBusy(v){
+  state.busy = v;
+  $('send').disabled = v; $('loadModels').disabled = v; $('test').disabled = v;
+  $('stop').hidden = !v;
+  $('regen').disabled = v || !state.messages.some(m=>m.role==='user');
 }
-async function request(path,body){
-  const res=await fetch(apiRoot()+path,{method:'POST',headers:headers(),body:JSON.stringify(body)});
-  const data=await res.json().catch(()=>({}));
-  if(!res.ok)throw new Error(data.error?.message||data.message||('HTTP '+res.status));
-  return data;
+function buildApiMessages(){
+  const out = [];
+  if($('system').value.trim()) out.push({role:'system', content:$('system').value.trim()});
+  for(const m of state.messages){
+    if(m.error) continue;
+    if(m.role === 'user' && m.images && m.images.length){
+      out.push({role:'user', content:[
+        {type:'text', text:m.text || '请描述这些图片。'},
+        ...m.images.map(url=>({type:'image_url', image_url:{url}}))
+      ]});
+    }else{
+      out.push({role:m.role, content:m.text});
+    }
+  }
+  return out;
 }
-$('test').onclick=async()=>{
-  if(!$('key').value.trim()){alert('请先填写 API Key。');return;}
-  setBusy(true);
-  try{const data=await fetch(apiRoot()+'/models',{headers:{'Authorization':'Bearer '+$('key').value.trim()}});if(!data.ok)throw new Error('HTTP '+data.status);$('status').textContent='连接成功';alert('连接成功！模型服务可访问。');}
-  catch(e){$('status').textContent='连接失败';alert('连接失败：'+e.message);}
-  finally{setBusy(false);}
-};
-$('loadModels').onclick=async()=>{
-  if(!$('key').value.trim()){alert('请先填写 API Key。');return;}
-  setBusy(true);
-  try{const res=await fetch(apiRoot()+'/models',{headers:{'Authorization':'Bearer '+$('key').value.trim()}});const data=await res.json();if(!res.ok)throw new Error(data.error?.message||'HTTP '+res.status);
-    const ids=(data.data||[]).map(x=>x.id).filter(Boolean);
-    if(!ids.length)throw new Error('服务商没有返回模型列表');
-    const old=$('model').value;$('model').value=ids.includes(old)?old:ids[0];
-    alert('已获取 '+ids.length+' 个模型。当前选择：'+$('model').value+'。如需切换，可直接编辑模型名称。');
-  }catch(e){alert('加载失败：'+e.message);}
-  finally{setBusy(false);}
-};
-async function send(){
-  if(state.busy)return;
-  const text=$('prompt').value.trim();
-  if(!text&&!state.images.length)return;
-  if(!$('key').value.trim()){alert('请先填写 API Key。');return;}
-  if(!$('model').value.trim()){alert('请填写模型名称。');return;}
-  const imgs=state.images.map(x=>x.data);
-  const userContent=imgs.length?[{type:'text',text:text||'请描述这些图片。'},...imgs.map(url=>({type:'image_url',image_url:{url}}))]:text;
-  state.history.push({role:'user',content:userContent});
-  addMessage('user',text||'请描述这些图片。',imgs);
-  $('prompt').value='';state.images=[];renderPreviews();setBusy(true);
+function requestBody(stream){
+  const body = {
+    model: $('model').value.trim(),
+    messages: buildApiMessages(),
+    temperature: Number($('temperature').value),
+    stream: !!stream
+  };
+  const mt = parseInt($('maxTokens').value, 10);
+  if(Number.isFinite(mt) && mt > 0) body.max_tokens = mt;
+  if(stream) body.stream_options = {include_usage:true};
+  return body;
+}
+async function fetchWithTimeout(url, options, signal){
+  const ctrl = new AbortController();
+  const timer = setTimeout(()=>ctrl.abort(new Error('请求超时')), REQUEST_TIMEOUT_MS);
+  const onAbort = ()=>ctrl.abort(signal.reason);
+  if(signal) signal.addEventListener('abort', onAbort, {once:true});
+  try{ return await fetch(url, {...options, signal:ctrl.signal}); }
+  finally{ clearTimeout(timer); if(signal) signal.removeEventListener('abort', onAbort); }
+}
+async function readError(res){
+  const data = await res.json().catch(()=>({}));
+  return data.error?.message || data.message || ('HTTP ' + res.status);
+}
+function deltaText(choice){
+  const c = choice?.delta?.content ?? choice?.message?.content;
+  if(typeof c === 'string') return c;
+  if(Array.isArray(c)) return c.map(x=>x.text || '').filter(Boolean).join('');
+  return '';
+}
+
+async function runCompletion(){
+  const assistant = {role:'assistant', text:'', images:[], streaming:true};
+  state.messages.push(assistant);
+  renderAll();
+  state.aborter = new AbortController();
+  state.stopped = false;
+  setBusy(true); setStatus('正在请求模型…', 'busy');
+  const started = performance.now();
+  const useStream = $('stream').checked;
   try{
-    const messages=[];
-    if($('system').value.trim())messages.push({role:'system',content:$('system').value.trim()});
-    messages.push(...state.history);
-    const data=await request('/chat/completions',{model:$('model').value.trim(),messages,temperature:Number($('temperature').value)});
-    const answer=assistantText(data);
-    state.history.push({role:'assistant',content:answer});
-    addMessage('assistant',answer);
-    $('status').textContent='回复完成';
+    let res = await fetchWithTimeout(apiRoot() + '/chat/completions', {
+      method:'POST', headers:authHeaders(), body:JSON.stringify(requestBody(useStream))
+    }, state.aborter.signal);
+    if(!res.ok && useStream){
+      // 个别服务商不支持 stream_options，降级重试一次
+      const msg = await readError(res);
+      if(/stream_options|include_usage/i.test(msg)){
+        const body = requestBody(true); delete body.stream_options;
+        res = await fetchWithTimeout(apiRoot() + '/chat/completions', {
+          method:'POST', headers:authHeaders(), body:JSON.stringify(body)
+        }, state.aborter.signal);
+      }else throw new Error(msg);
+    }
+    if(!res.ok) throw new Error(await readError(res));
+
+    const isSSE = (res.headers.get('content-type') || '').includes('text/event-stream');
+    if(useStream && isSSE && res.body){
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      for(;;){
+        const {done, value} = await reader.read();
+        if(done) break;
+        buffer += decoder.decode(value, {stream:true});
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for(const line of lines){
+          const trimmed = line.trim();
+          if(!trimmed.startsWith('data:')) continue;
+          const payload = trimmed.slice(5).trim();
+          if(payload === '[DONE]') continue;
+          try{
+            const data = JSON.parse(payload);
+            const piece = deltaText(data.choices?.[0]);
+            if(piece){ assistant.text += piece; renderLast(); }
+            if(data.usage) assistant.usage = data.usage;
+          }catch(e){/* 忽略不完整的分片 */}
+        }
+      }
+    }else{
+      const data = await res.json();
+      assistant.text = deltaText(data.choices?.[0]) || '模型返回了无法识别的内容格式。';
+      if(data.usage) assistant.usage = data.usage;
+    }
+    if(!assistant.text) assistant.text = '（模型没有返回内容）';
+    assistant.seconds = (performance.now() - started) / 1000;
+    setStatus('回复完成', 'ok');
   }catch(e){
-    state.history.pop();
-    addMessage('assistant','请求失败：'+e.message+'\n\n请检查 API Base URL、Key、模型名称，以及模型是否支持图片输入。');
-    $('status').textContent='请求失败';
-  }finally{setBusy(false);}
+    assistant.seconds = (performance.now() - started) / 1000;
+    if(state.stopped){
+      assistant.text = (assistant.text || '') + '\n\n_（已停止生成）_';
+      setStatus('已停止', '');
+    }else{
+      assistant.error = true;
+      assistant.text = '请求失败：' + (e.message || e) + '\n\n请检查 API Base URL、Key、模型名称，以及模型是否支持图片输入。';
+      setStatus('请求失败', 'err');
+    }
+  }finally{
+    assistant.streaming = false;
+    state.aborter = null;
+    setBusy(false);
+    renderAll(); saveHistory(); saveSettings();
+    $('prompt').focus();
+  }
 }
-$('send').onclick=send;
-$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
-$('clear').onclick=()=>{state.history=[];state.images=[];renderPreviews();$('messages').innerHTML='<div class="empty">对话已清空。可以开始新的聊天。</div>';};
-$('status').textContent='等待配置 API';
+
+function validate(needModel = true){
+  if(!apiRoot()){ toast('请先填写 API Base URL'); return false; }
+  if(!$('key').value.trim()){ toast('请先填写 API Key'); $('key').focus(); return false; }
+  if(needModel && !$('model').value.trim()){ toast('请填写模型名称'); $('model').focus(); return false; }
+  return true;
+}
+async function send(){
+  if(state.busy) return;
+  const text = $('prompt').value.trim();
+  if(!text && !state.images.length) return;
+  if(!validate()) return;
+  state.messages.push({role:'user', text, images:state.images.map(x=>x.data)});
+  $('prompt').value = ''; updateCharCount();
+  state.images = []; renderPreviews();
+  saveHistory();
+  await runCompletion();
+}
+
+/* ---------- 事件绑定 ---------- */
+$('provider').addEventListener('change', ()=>{
+  const p = PRESETS[$('provider').value];
+  if(p && $('provider').value !== 'custom'){
+    $('base').value = p.base; $('model').value = p.model;
+    $('modelList').innerHTML = '';
+    $('modelHint').textContent = '已填入预设地址与默认模型，可点「加载模型列表」查看全部模型。';
+  }
+  saveSettings();
+});
+$('base').addEventListener('input', ()=>{
+  const match = Object.entries(PRESETS).find(([k,p])=>k!=='custom' && p.base === apiRoot());
+  $('provider').value = match ? match[0] : 'custom';
+  saveSettings();
+});
+['model','system','maxTokens'].forEach(id=>$(id).addEventListener('input', saveSettings));
+$('temperature').addEventListener('input', ()=>{ $('tempValue').textContent = $('temperature').value; saveSettings(); });
+$('stream').addEventListener('change', saveSettings);
+$('rememberKey').addEventListener('change', saveSettings);
+$('key').addEventListener('input', saveSettings);
+$('toggleKey').onclick = ()=>{
+  const show = $('key').type === 'password';
+  $('key').type = show ? 'text' : 'password';
+  $('toggleKey').textContent = show ? '隐藏' : '显示';
+};
+$('toggleSettings').onclick = ()=>{
+  const panel = $('settingsPanel');
+  panel.classList.toggle('collapsed');
+  $('toggleSettings').textContent = panel.classList.contains('collapsed') ? '展开' : '收起';
+};
+
+$('test').onclick = async ()=>{
+  if(!validate(false)) return;
+  setBusy(true); setStatus('正在测试连接…', 'busy');
+  try{
+    const res = await fetchWithTimeout(apiRoot() + '/models', {headers:{'Authorization':'Bearer ' + $('key').value.trim()}});
+    if(!res.ok) throw new Error(await readError(res));
+    setStatus('连接成功', 'ok'); toast('连接成功，模型服务可访问');
+  }catch(e){
+    setStatus('连接失败', 'err'); toast('连接失败：' + e.message);
+  }finally{ setBusy(false); }
+};
+$('loadModels').onclick = async ()=>{
+  if(!validate(false)) return;
+  setBusy(true); setStatus('正在加载模型列表…', 'busy');
+  try{
+    const res = await fetchWithTimeout(apiRoot() + '/models', {headers:{'Authorization':'Bearer ' + $('key').value.trim()}});
+    if(!res.ok) throw new Error(await readError(res));
+    const data = await res.json();
+    const ids = (data.data || []).map(x=>x.id).filter(Boolean).sort();
+    if(!ids.length) throw new Error('服务商没有返回模型列表');
+    $('modelList').innerHTML = ids.map(id=>{
+      const o = document.createElement('option'); o.value = id; return o.outerHTML;
+    }).join('');
+    if(!ids.includes($('model').value)) $('model').value = ids[0];
+    $('modelHint').textContent = '已加载 ' + ids.length + ' 个模型，点击模型输入框即可下拉选择。';
+    setStatus('已加载 ' + ids.length + ' 个模型', 'ok');
+    toast('已获取 ' + ids.length + ' 个模型');
+    saveSettings();
+  }catch(e){
+    setStatus('加载模型失败', 'err'); toast('加载失败：' + e.message);
+  }finally{ setBusy(false); }
+};
+
+$('addImage').onclick = ()=>$('imageInput').click();
+$('imageInput').addEventListener('change', async e=>{
+  await addFiles([...e.target.files]); e.target.value = '';
+});
+$('prompt').addEventListener('paste', async e=>{
+  const files = [...(e.clipboardData?.files || [])].filter(f=>f.type.startsWith('image/'));
+  if(files.length){ e.preventDefault(); await addFiles(files); }
+});
+const composer = $('composer');
+['dragenter','dragover'].forEach(ev=>composer.addEventListener(ev, e=>{ e.preventDefault(); composer.classList.add('dragover'); }));
+['dragleave','drop'].forEach(ev=>composer.addEventListener(ev, e=>{ e.preventDefault(); composer.classList.remove('dragover'); }));
+composer.addEventListener('drop', async e=>{
+  const files = [...(e.dataTransfer?.files || [])].filter(f=>f.type.startsWith('image/'));
+  if(files.length) await addFiles(files);
+});
+
+function updateCharCount(){
+  const n = $('prompt').value.length;
+  $('charCount').textContent = n ? n + ' 字' : '';
+}
+$('prompt').addEventListener('input', updateCharCount);
+$('prompt').addEventListener('keydown', e=>{
+  if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); send(); }
+});
+$('send').onclick = send;
+$('stop').onclick = ()=>{
+  state.stopped = true;
+  state.aborter?.abort(new Error('用户停止'));
+};
+$('regen').onclick = async ()=>{
+  if(state.busy || !validate()) return;
+  while(state.messages.length && state.messages[state.messages.length-1].role === 'assistant') state.messages.pop();
+  if(!state.messages.length) return;
+  saveHistory();
+  await runCompletion();
+};
+$('clear').onclick = ()=>{
+  if(state.busy) return;
+  state.messages = []; state.images = []; renderPreviews(); renderAll(); saveHistory();
+  setStatus('对话已清空', '');
+};
+$('exportChat').onclick = ()=>{
+  if(!state.messages.length){ toast('还没有对话可以导出'); return; }
+  const lines = ['# API Hub 对话导出', '', '- 模型：' + $('model').value, '- 导出时间：' + new Date().toLocaleString(), ''];
+  for(const m of state.messages){
+    lines.push(m.role === 'user' ? '## 你' : '## AI', '', m.text || '（图片消息）', '');
+  }
+  const blob = new Blob([lines.join('\n')], {type:'text/markdown;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'api-hub-chat-' + new Date().toISOString().slice(0,19).replace(/[:T]/g,'-') + '.md';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('对话已导出');
+};
+$('wipeLocal').onclick = ()=>{
+  if(!confirm('确定要清除本机保存的设置、对话记录和记住的 Key 吗？')) return;
+  localStorage.removeItem(LS_SETTINGS);
+  localStorage.removeItem(LS_HISTORY);
+  localStorage.removeItem(LS_KEY);
+  $('key').value = ''; $('rememberKey').checked = false;
+  state.messages = []; renderAll();
+  setStatus('本地数据已清除', '');
+  toast('本地数据已清除');
+};
+
+restore();
+renderAll();
+setStatus($('key').value.trim() ? '就绪' : '等待配置 API', $('key').value.trim() ? 'ok' : '');
 </script>
 </body>
 </html>
