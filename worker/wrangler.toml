@@ -1,0 +1,14 @@
+name = "api-hub-proxy"
+main = "index.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+# 非敏感配置可以直接写在这里；真实 Key 和访问令牌用 Secret 设置，不要写进仓库：
+#   npx wrangler secret put UPSTREAM_API_KEY
+#   npx wrangler secret put ACCESS_TOKEN
+[vars]
+UPSTREAM_BASE = "https://api.deepseek.com"
+ALLOWED_ORIGINS = "https://winterfog-art.github.io"
+# ALLOWED_MODELS = "deepseek-chat,deepseek-reasoner"
+MAX_TOKENS_CAP = "4096"
+RATE_LIMIT_PER_MIN = "30"
